@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Tanda 2027</title>
+  <title>Tanda Cumpleaños 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -782,38 +782,111 @@
     </div>
   </div>
 
+  <!-- Modal: Promover desde Lista de Espera a un mes libre (Solo Admin) -->
+  <div id="promoteModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+          <i class="fa-solid fa-user-check text-emerald-600"></i> Promover a Mes Libre
+        </h3>
+        <button type="button" onclick="closeModal('promoteModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <p id="promoteModalInfo" class="text-xs text-slate-600 mb-4"></p>
+      <form id="promoteForm" class="space-y-4">
+        <input type="hidden" id="promoteWaitlistId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Selecciona un mes con cupo disponible *</label>
+          <select id="promoteMonthSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('promoteModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer">
+            Confirmar Promoción
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Información de Participante (Solo Admin) -->
+  <div id="editParticipantModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden fade-in my-6">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-amber-400"></i> Editar Participante (Solo Admin)
+        </h3>
+        <button type="button" onclick="closeModal('editParticipantModal')" class="text-slate-300 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form id="editParticipantForm" class="p-6 space-y-4">
+        <input type="hidden" id="editPartId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Completo *</label>
+            <input type="text" id="editPartNombre" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mes Asignado *</label>
+            <select id="editPartMes" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-navy-900"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Usuario *</label>
+            <input type="text" id="editPartUsuario" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono lowercase focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña *</label>
+            <input type="text" id="editPartPassword" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono *</label>
+            <input type="tel" id="editPartTelefono" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Correo *</label>
+            <input type="email" id="editPartCorreo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha Nacimiento *</label>
+            <input type="date" id="editPartFechaNac" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Banco *</label>
+            <input type="text" id="editPartBanco" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Cuenta / CLABE *</label>
+            <input type="text" id="editPartCuenta" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Titular *</label>
+            <input type="text" id="editPartTitular" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeModal('editParticipantModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow cursor-pointer flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    const ADMIN_PASS = 'tanda2027';
-    const MONTHS_ES = [
-      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-    ];
-    const DAYS_IN_MONTH_2027 = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    const PERIODOS = [];
-    for (let m = 1; m <= 12; m++) {
-      PERIODOS.push({ id: `${m}_1`, label: `1 de ${MONTHS_ES[m - 1]} 2027` });
-      PERIODOS.push({ id: `${m}_15`, label: `15 de ${MONTHS_ES[m - 1]} 2027` });
-    }
-
-    const state = {
-      isAdmin: false,
-      currentUserId: null,
-      montoAbono: 1000,
-      selectedPeriodo: PERIODOS[0].id,
-      participants: [],
-      waitlist: [],
-      pagosMap: {},
-      pendingWaitlistData: null,
-      pendingRegistrationData: null,
-      pendingIneBase64: ''
-    };
-
-    function countPaid(p) {
-      if (!p || !p.pagos) return 0;
-      return Object.values(p.pagos).filter(x => x && x.pagado).length;
-    }
-
-    // Firebase Setup (Realtime Database - latanda-3a567 con SDK compat)
+    // ================= CONFIGURACIÓN Y ESTADO GLOBAL =================
     const firebaseConfig = {
       apiKey: "AIzaSyBmVb6_NSqlb4FfC30q-6o8z4kUJD1vNog",
       authDomain: "latanda-3a567.firebaseapp.com",
@@ -824,439 +897,111 @@
       appId: "1:62975935158:web:31d5ad8af84262ae95dc17"
     };
 
-    let db = null;
-    let useCloud = false;
-    let connectionTimeout = null;
-
-    function updateFirebaseStatus(status, text) {
-      const badge = document.getElementById('firebaseStatusBadge');
-      if (!badge) return;
-      if (status === 'connected') {
-        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
-        badge.innerHTML = `<i class="fa-solid fa-wifi text-emerald-400"></i> Online`;
-      } else if (status === 'error') {
-        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/50';
-        badge.innerHTML = `<i class="fa-solid fa-wifi text-rose-300"></i> ${text || 'Offline'}`;
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40';
-        badge.innerHTML = `<i class="fa-solid fa-wifi text-amber-300"></i> ${text || 'Conectando...'}`;
-      }
+    const ADMIN_PASS = 'tanda2027';
+    const MONTHS_ES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const DAYS_IN_MONTH_2027 = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const PERIODOS = [];
+    for (let m = 0; m < 12; m++) {
+      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-01`, label: `1 de ${MONTHS_ES[m]} 2027` });
+      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-15`, label: `15 de ${MONTHS_ES[m]} 2027` });
     }
 
-    function showRtdbBannerError(msg) {
-      const syncBanner = document.getElementById('syncBanner');
-      if (!syncBanner) return;
-      syncBanner.className = 'mb-4 flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium';
-      document.getElementById('syncBannerText').textContent = msg;
+    const state = {
+      isAdmin: false,
+      currentUserId: null,
+      montoAbono: 1000,
+      selectedPeriodo: PERIODOS[0].id,
+      participants: [],
+      waitlist: [],
+      pendingRegistration: null,
+      pendingWaitlistData: null,
+      pendingIneBase64: ''
+    };
+
+    let db = null;
+    let useCloud = false;
+
+    function setOnlineBadge(status) {
+      const badge = document.getElementById('firebaseStatusBadge');
+      if (!badge) return;
+      if (status === 'online') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+        badge.innerHTML = '<i class="fa-solid fa-wifi"></i> Online';
+      } else if (status === 'connecting') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40';
+        badge.innerHTML = '<i class="fa-solid fa-wifi"></i> Conectando...';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40';
+        badge.innerHTML = '<i class="fa-solid fa-wifi"></i> Offline';
+      }
     }
 
     function initFirebase() {
       try {
-        updateFirebaseStatus('loading', 'Conectando...');
+        if (typeof firebase === 'undefined') {
+          setOnlineBadge('offline');
+          return;
+        }
         if (!firebase.apps.length) {
           firebase.initializeApp(firebaseConfig);
         }
         db = firebase.database();
         useCloud = true;
 
-        // Timeout de 5 segundos por si la red o reglas bloquean la respuesta
-        connectionTimeout = setTimeout(() => {
-          const badge = document.getElementById('firebaseStatusBadge');
-          if (badge && badge.textContent.includes('Conectando')) {
-            updateFirebaseStatus('error', 'Offline');
-            showRtdbBannerError('Tiempo de espera agotado al conectar con Firebase RTDB. Verifica tu conexión o que las reglas de latanda-3a567 tengan ".read": true y ".write": true.');
-          }
-        }, 5000);
-
-        // Escuchar estado real de conexión (.info/connected)
         db.ref('.info/connected').on('value', (snap) => {
-          if (snap.val() === true) {
-            clearTimeout(connectionTimeout);
-            updateFirebaseStatus('connected', 'Online');
-          } else {
-            updateFirebaseStatus('error', 'Offline');
-          }
+          setOnlineBadge(snap.val() === true ? 'online' : 'connecting');
         });
 
-        const handleRtdbError = (err) => {
-          clearTimeout(connectionTimeout);
-          console.error('Error Firebase RTDB:', err);
-          if (err && (err.code === 'PERMISSION_DENIED' || String(err.message).toLowerCase().includes('permission'))) {
-            updateFirebaseStatus('error', 'Offline');
-            showRtdbBannerError('Error de Permisos (PERMISSION_DENIED): En tu consola de Firebase → Realtime Database → Reglas, configura ".read": true y ".write": true para que la tanda pueda sincronizarse.');
-          } else {
-            updateFirebaseStatus('error', 'Offline');
-            showRtdbBannerError('No se pudo sincronizar con Firebase Realtime Database (latanda-3a567).');
-          }
-        };
+        db.ref('tanda2027').on('value', (snap) => {
+          const data = snap.val() || {};
+          const cfg = data.config || {};
+          state.montoAbono = Number(cfg.abono || cfg.montoAbono) || 1000;
 
-        // Lectura inicial a /tanda2027 (acepta null limpiamente como estado vacío)
-        db.ref('tanda2027').once('value').then((snap) => {
-          clearTimeout(connectionTimeout);
-          updateFirebaseStatus('connected', 'Online');
-          const rootVal = snap.val();
-          if (rootVal === null) {
-            state.participants = [];
-            state.waitlist = [];
-            state.pagosMap = {};
-            renderAll();
-          }
-        }).catch(handleRtdbError);
+          const partObj = data.participantes || {};
+          state.participants = Object.keys(partObj).map(k => ({ id: k, ...partObj[k] }));
 
-        // 1. Escuchar configuración (/tanda2027/config)
-        db.ref('tanda2027/config').on('value', (snap) => {
-          clearTimeout(connectionTimeout);
-          updateFirebaseStatus('connected', 'Online');
-          const data = snap.val();
-          if (data && (data.abono !== undefined || data.montoAbono !== undefined)) {
-            state.montoAbono = Number(data.abono ?? data.montoAbono);
-          }
+          const waitObj = data.espera || {};
+          state.waitlist = Object.keys(waitObj).map(k => ({ id: k, ...waitObj[k] }));
+
           renderAll();
-        }, handleRtdbError);
-
-        // 2. Escuchar participantes (/tanda2027/participantes)
-        db.ref('tanda2027/participantes').on('value', (snap) => {
-          clearTimeout(connectionTimeout);
-          updateFirebaseStatus('connected', 'Online');
-          const val = snap.val();
-          const list = [];
-          if (val && typeof val === 'object') {
-            Object.entries(val).forEach(([id, data]) => {
-              if (!data) return;
-              const fechaNac = data.fechaNac || '2000-01-01';
-              const parts = fechaNac.split('-');
-              list.push({
-                id,
-                ...data,
-                birthMonth: data.birthMonth || data.mesAsignado || Number(parts[1]),
-                birthDay: data.birthDay || Number(parts[2]),
-                createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.fechaRegistro || data.createdAt) || Date.now()),
-                pagos: data.pagos || {},
-                entrega: data.entrega || { realizado: Boolean(data.entregado), voucher: data.voucherEntrega || '' }
-              });
-            });
-          }
-          state.participants = list;
-          syncPagosIntoParticipants();
-          renderAll();
-        }, handleRtdbError);
-
-        // 3. Escuchar pagos (/tanda2027/pagos)
-        db.ref('tanda2027/pagos').on('value', (snap) => {
-          const val = snap.val();
-          const map = {};
-          if (val && typeof val === 'object') {
-            Object.values(val).forEach((data) => {
-              if (!data || !data.participanteId || !data.periodo) return;
-              if (!map[data.participanteId]) map[data.participanteId] = {};
-              map[data.participanteId][data.periodo] = {
-                pagado: Boolean(data.pagado),
-                voucher: data.voucher || '',
-                fechaPago: data.fechaPago || ''
-              };
-            });
-          }
-          state.pagosMap = map;
-          syncPagosIntoParticipants();
-          renderAll();
-        }, handleRtdbError);
-
-        // 4. Escuchar lista de espera (/tanda2027/espera)
-        db.ref('tanda2027/espera').on('value', (snap) => {
-          const val = snap.val();
-          const list = [];
-          if (val && typeof val === 'object') {
-            Object.entries(val).forEach(([id, data]) => {
-              if (!data) return;
-              const fechaNac = data.fechaNac || '2000-01-01';
-              const parts = fechaNac.split('-');
-              list.push({
-                id,
-                ...data,
-                birthMonth: data.birthMonth || data.mesDeseado || Number(parts[1]),
-                birthDay: data.birthDay || Number(parts[2]),
-                createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.timestamp || data.createdAt) || Date.now())
-              });
-            });
-          }
-          state.waitlist = list.sort((a, b) => a.createdAt - b.createdAt);
-          renderAll();
-        }, handleRtdbError);
-
+        }, (err) => {
+          console.error('Firebase read error:', err);
+          setOnlineBadge('offline');
+        });
       } catch (e) {
-        clearTimeout(connectionTimeout);
-        console.warn('Error al inicializar Firebase RTDB:', e.message);
-        updateFirebaseStatus('error', 'Offline');
+        console.error('Firebase init error:', e);
+        setOnlineBadge('offline');
       }
     }
 
-    function syncPagosIntoParticipants() {
-      if (!state.pagosMap) return;
-      state.participants.forEach(p => {
-        if (state.pagosMap[p.id]) {
-          p.pagos = { ...(p.pagos || {}), ...state.pagosMap[p.id] };
-        }
-      });
+    function countPaid(p) {
+      if (!p || !p.pagos) return 0;
+      return Object.values(p.pagos).filter(x => x && x.pagado).length;
     }
 
-    // Cloud save helpers (nodos /tanda2027/*)
-    async function saveConfig(newMonto) {
-      state.montoAbono = Number(newMonto);
+    async function saveConfig(monto) {
+      state.montoAbono = monto;
       if (useCloud && db) {
-        await db.ref('tanda2027/config').update({ abono: state.montoAbono, montoAbono: state.montoAbono });
+        await db.ref('tanda2027/config/abono').set(monto);
       }
       renderAll();
     }
 
-    async function removeWaitlistEntry(id) {
-      if (useCloud && db) {
-        await db.ref(`tanda2027/espera/${id}`).remove();
-      } else {
-        state.waitlist = state.waitlist.filter(x => x.id !== id);
-        renderAll();
-      }
-    }
-
     async function saveParticipant(p) {
-      const payload = {
-        nombre: p.nombre,
-        nombres: p.nombres || '',
-        apellidoPaterno: p.apellidoPaterno || '',
-        apellidoMaterno: p.apellidoMaterno || '',
-        usuario: (p.usuario || '').toLowerCase(),
-        password: p.password || '',
-        telefono: p.telefono,
-        correo: p.correo,
-        fechaNac: p.fechaNac,
-        ineFoto: p.ineFoto || '',
-        mesAsignado: p.birthMonth,
-        birthMonth: p.birthMonth,
-        birthDay: p.birthDay,
-        banco: p.banco,
-        cuenta: p.cuenta,
-        titular: p.titular,
-        firma: p.firma || '',
-        fechaFirma: p.fechaFirma || '',
-        compromisoAceptado: Boolean(p.compromisoAceptado),
-        fechaRegistro: p.fechaRegistro || new Date(p.createdAt || Date.now()).toISOString(),
-        createdAt: p.createdAt || Date.now(),
-        entregado: Boolean(p.entrega && p.entrega.realizado),
-        voucherEntrega: (p.entrega && p.entrega.voucher) || '',
-        entrega: p.entrega || { realizado: false, voucher: '' }
-      };
+      const id = p.id || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const record = { ...p, id };
       if (useCloud && db) {
-        await db.ref(`tanda2027/participantes/${p.id}`).set(payload);
+        await db.ref(`tanda2027/participantes/${id}`).set(record);
       } else {
-        const idx = state.participants.findIndex(x => x.id === p.id);
-        if (idx >= 0) {
-          state.participants[idx] = { ...p, ...payload };
-        } else {
-          state.participants.push({ ...p, ...payload });
-        }
+        const idx = state.participants.findIndex(x => x.id === id);
+        if (idx >= 0) state.participants[idx] = record;
+        else state.participants.push(record);
         renderAll();
       }
     }
-
-    async function savePagoPeriodo(participantId, periodoId, pagoObj) {
-      const nodeKey = `${participantId}_${periodoId}`;
-      const payload = {
-        participanteId: participantId,
-        periodo: periodoId,
-        pagado: Boolean(pagoObj.pagado),
-        voucher: pagoObj.voucher || '',
-        fechaPago: pagoObj.fechaPago || new Date().toISOString()
-      };
-      if (useCloud && db) {
-        await db.ref(`tanda2027/pagos/${nodeKey}`).set(payload);
-      } else {
-        const p = state.participants.find(x => x.id === participantId);
-        if (p) {
-          if (!p.pagos) p.pagos = {};
-          p.pagos[periodoId] = payload;
-        }
-        renderAll();
-      }
-    }
-
-    // Registration Form Submit (muestra carta compromiso flotante con firma o lista de espera si el mes está lleno)
-    const registerFormEl = document.getElementById('registerForm');
-    if (registerFormEl) {
-      registerFormEl.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const fechaNac = document.getElementById('regFechaNac').value;
-        const parts = fechaNac.split('-');
-        const birthMonth = Number(parts[1]);
-        const birthDay = Number(parts[2]);
-        const usuario = document.getElementById('regUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
-        const password = document.getElementById('regPassword').value.trim();
-
-        const nombres = document.getElementById('regNombre').value.trim();
-        const apellidoPaterno = document.getElementById('regApellidoPaterno').value.trim();
-        const apellidoMaterno = document.getElementById('regApellidoMaterno').value.trim();
-        const nombreCompleto = `${nombres} ${apellidoPaterno} ${apellidoMaterno}`.replace(/\s+/g, ' ').trim();
-
-        if (!usuario || usuario.length < 3) {
-          showToast('Ingresa un usuario válido (mínimo 3 caracteres, sin espacios).', 'error');
-          return;
-        }
-        if (!password || password.length < 4) {
-          showToast('La contraseña debe tener al menos 4 caracteres.', 'error');
-          return;
-        }
-
-        const existsInParticipants = state.participants.some(p => (p.usuario || '').toLowerCase() === usuario);
-        const existsInWaitlist = state.waitlist.some(w => (w.usuario || '').toLowerCase() === usuario);
-        if (existsInParticipants || existsInWaitlist) {
-          showToast(`El usuario "${usuario}" ya está registrado. Elige otro.`, 'error');
-          return;
-        }
-
-        if (!state.pendingIneBase64) {
-          showToast('Debes tomar o subir la fotografía de tu INE de frente.', 'error');
-          return;
-        }
-        const ineFotoBase64 = state.pendingIneBase64;
-
-        const entry = {
-          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          nombre: nombreCompleto,
-          nombres,
-          apellidoPaterno,
-          apellidoMaterno,
-          usuario,
-          password,
-          telefono: document.getElementById('regTelefono').value.trim(),
-          correo: document.getElementById('regCorreo').value.trim(),
-          fechaNac,
-          ineFoto: ineFotoBase64,
-          birthMonth,
-          birthDay,
-          banco: document.getElementById('regBanco').value.trim(),
-          cuenta: document.getElementById('regCuenta').value.trim(),
-          titular: document.getElementById('regTitular').value.trim(),
-          createdAt: Date.now(),
-          pagos: {},
-          entrega: { realizado: false, voucher: '' }
-        };
-
-        const monthCount = state.participants.filter(p => Number(p.birthMonth) === birthMonth).length;
-        if (monthCount >= 2) {
-          state.pendingWaitlistData = entry;
-          document.getElementById('waitlistModalMsg').textContent =
-            `Ya no hay cupo para ${MONTHS_ES[birthMonth - 1]} (2/2 ocupados). ¿Deseas estar en la lista de espera?`;
-          document.getElementById('waitlistModal').classList.remove('hidden');
-          return;
-        }
-
-        // Guardar datos temporalmente y mostrar pantalla flotante de Carta Compromiso con Firma
-        state.pendingRegistrationData = entry;
-        document.getElementById('compromisoTextoDinamico').innerHTML =
-          `Yo, <strong>${entry.nombre}</strong> (usuario: <span class="font-mono font-semibold">${entry.usuario}</span>), asignado al mes de <strong>${MONTHS_ES[birthMonth - 1]} 2027</strong>, acepto las siguientes condiciones de la Tanda 2027:`;
-        document.getElementById('compromisoFirmaInput').value = '';
-        document.getElementById('compromisoModal').classList.remove('hidden');
-        setTimeout(() => document.getElementById('compromisoFirmaInput').focus(), 100);
-      });
-    }
-
-    // Confirmar Firma de Carta Compromiso y guardar en Firebase RTDB
-    document.getElementById('compromisoSignForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!state.pendingRegistrationData) return;
-      const firma = document.getElementById('compromisoFirmaInput').value.trim();
-      if (firma.length < 3) {
-        showToast('Por favor escribe tu nombre completo para firmar el compromiso.', 'error');
-        return;
-      }
-
-      const entry = {
-        ...state.pendingRegistrationData,
-        firma,
-        fechaFirma: new Date().toISOString(),
-        compromisoAceptado: true
-      };
-      state.pendingRegistrationData = null;
-
-      await saveParticipant(entry);
-      window.closeModal('compromisoModal');
-      if (registerFormEl) registerFormEl.reset();
-      if (monthStatusBanner) monthStatusBanner.classList.add('hidden');
-      state.pendingIneBase64 = '';
-      const inePreviewContainer = document.getElementById('inePreviewContainer');
-      if (inePreviewContainer) inePreviewContainer.classList.add('hidden');
-
-      state.currentUserId = entry.id;
-      updateRoleUI();
-      showToast(`¡Registro completado y firmado! Bienvenido ${entry.nombre}.`, 'success');
-      window.switchTab('resumen');
-    });
-
-    // Vista previa de INE (dos opciones independientes: cámara o archivo)
-    async function handleIneFileSelected(e) {
-      const container = document.getElementById('inePreviewContainer');
-      const imgEl = document.getElementById('inePreviewImg');
-      if (!e.target.files || !e.target.files[0]) return;
-      try {
-        const base64 = await fileToBase64(e.target.files[0]);
-        state.pendingIneBase64 = base64;
-        if (imgEl) imgEl.src = base64;
-        if (container) container.classList.remove('hidden');
-        showToast('Fotografía de INE cargada y en espera para guardarse.', 'info');
-      } catch (err) {
-        showToast('No se pudo previsualizar la fotografía de la INE.', 'error');
-      }
-    }
-
-    const regIneCamaraInput = document.getElementById('regIneCamara');
-    const regIneArchivoInput = document.getElementById('regIneArchivo');
-    const btnRemoveIne = document.getElementById('btnRemoveIne');
-    if (regIneCamaraInput) regIneCamaraInput.addEventListener('change', handleIneFileSelected);
-    if (regIneArchivoInput) regIneArchivoInput.addEventListener('change', handleIneFileSelected);
-    if (btnRemoveIne) {
-      btnRemoveIne.addEventListener('click', () => {
-        state.pendingIneBase64 = '';
-        if (regIneCamaraInput) regIneCamaraInput.value = '';
-        if (regIneArchivoInput) regIneArchivoInput.value = '';
-        const container = document.getElementById('inePreviewContainer');
-        if (container) container.classList.add('hidden');
-      });
-    }
-
-    // Ver e imprimir carta compromiso (Solo Administrador)
-    window.openPrintCompromiso = (participantId) => {
-      if (!state.isAdmin) return;
-      const p = state.participants.find(x => x.id === participantId);
-      if (!p) return;
-      const fechaFirmaTxt = p.fechaFirma ? new Date(p.fechaFirma).toLocaleString('es-MX') : 'No registrada';
-      document.getElementById('printableCompromisoArea').innerHTML = `
-        <div class="border-b border-slate-300 pb-3 text-center">
-          <h4 class="text-lg font-extrabold text-navy-900">CARTA COMPROMISO — TANDA 2027</h4>
-          <p class="text-xs text-slate-500">Registro confidencial exclusivo para Administración</p>
-        </div>
-        <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div><span class="font-bold text-slate-600">Participante:</span><br/>${p.nombre}</div>
-          <div><span class="font-bold text-slate-600">Usuario:</span><br/><span class="font-mono">${p.usuario || '-'}</span></div>
-          <div><span class="font-bold text-slate-600">Correo / Teléfono:</span><br/>${p.correo} • ${p.telefono}</div>
-          <div><span class="font-bold text-slate-600">Mes Asignado:</span><br/>${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027 (Nac: ${p.fechaNac})</div>
-        </div>
-        <div class="text-xs leading-relaxed space-y-2 text-slate-700">
-          <p>Por medio de la presente, me comprometo formalmente a participar en la <strong>Tanda 2027</strong> bajo las siguientes condiciones:</p>
-          <ul class="list-disc pl-5 space-y-1">
-            <li>Primer abono: <strong>1 de enero de 2027</strong>.</li>
-            <li>Periodicidad: <strong>24 abonos quincenales</strong> los días <strong>1</strong> y <strong>15</strong> de cada mes.</li>
-            <li>Tolerancia de pago: Los pagos se reciben los días <strong>1 y 15 de cada mes</strong>, empezando el <strong>1 de enero de 2027</strong>, enviando su comprobante (voucher).</li>
-            <li>Cumplimiento: Me comprometo a no incurrir en atrasos ni morosidad hasta concluir la tanda.</li>
-          </ul>
-        </div>
-        <div class="pt-6 border-t border-slate-300 text-center">
-          <p class="font-serif italic text-xl text-navy-900 font-bold">${p.firma || p.nombre}</p>
-          <div class="w-64 h-px bg-slate-800 mx-auto my-1"></div>
-          <p class="text-[11px] font-semibold text-slate-600">Firma de Conformidad del Participante</p>
-          <p class="text-[10px] text-slate-400 mt-1">Fecha y hora de firma: ${fechaFirmaTxt}</p>
-        </div>
-      `;
-      document.getElementById('printCompromisoModal').classList.remove('hidden');
-    };
 
     async function removeParticipant(id) {
       if (useCloud && db) {
@@ -1268,29 +1013,66 @@
     }
 
     async function saveWaitlistEntry(w) {
-      const payload = {
-        nombre: w.nombre,
-        usuario: (w.usuario || '').toLowerCase(),
-        password: w.password || '',
-        telefono: w.telefono,
-        correo: w.correo,
-        fechaNac: w.fechaNac,
-        mesDeseado: w.birthMonth,
-        birthMonth: w.birthMonth,
-        birthDay: w.birthDay,
-        banco: w.banco,
-        cuenta: w.cuenta,
-        titular: w.titular,
-        timestamp: new Date(w.createdAt || Date.now()).toISOString(),
-        createdAt: w.createdAt || Date.now()
-      };
+      const id = w.id || `w_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const record = { ...w, id };
       if (useCloud && db) {
-        await db.ref(`tanda2027/espera/${w.id}`).set(payload);
+        await db.ref(`tanda2027/espera/${id}`).set(record);
       } else {
-        state.waitlist.push(w);
+        state.waitlist.push(record);
         renderAll();
       }
     }
+
+    async function removeWaitlistEntry(id) {
+      if (useCloud && db) {
+        await db.ref(`tanda2027/espera/${id}`).remove();
+      } else {
+        state.waitlist = state.waitlist.filter(x => x.id !== id);
+        renderAll();
+      }
+    }
+
+    async function savePagoPeriodo(participantId, periodoId, pagoObj) {
+      if (useCloud && db) {
+        await db.ref(`tanda2027/participantes/${participantId}/pagos/${periodoId}`).set(pagoObj);
+      } else {
+        const p = state.participants.find(x => x.id === participantId);
+        if (p) {
+          if (!p.pagos) p.pagos = {};
+          p.pagos[periodoId] = pagoObj;
+        }
+        renderAll();
+      }
+    }
+
+    // Ver / Imprimir Carta Compromiso (Solo Admin)
+    window.openPrintCompromiso = (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const fechaFirma = p.compromisoFecha ? new Date(p.compromisoFecha).toLocaleString('es-MX') : 'No registrada';
+      document.getElementById('printableCompromisoArea').innerHTML = `
+        <div class="text-center border-b border-slate-200 pb-3">
+          <h4 class="text-lg font-extrabold text-navy-900">CARTA COMPROMISO — TANDA 2027</h4>
+          <p class="text-xs text-slate-500">Registro privado del Administrador</p>
+        </div>
+        <div class="space-y-2 text-xs sm:text-sm">
+          <p><strong>Participante:</strong> ${p.nombre}</p>
+          <p><strong>Usuario:</strong> <span class="font-mono">${p.usuario || '-'}</span> | <strong>Teléfono:</strong> ${p.telefono || '-'}</p>
+          <p><strong>Correo:</strong> ${p.correo || '-'} | <strong>Mes Asignado:</strong> ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</p>
+          <p class="pt-2 leading-relaxed">
+            Por medio de la presente me comprometo a realizar puntualmente los 24 abonos quincenales con tolerancia de pago los días <strong>1 y 15 de cada mes</strong>, empezando el <strong>1 de enero de 2027</strong>, hasta concluir la tanda sin incurrir en morosidad.
+          </p>
+        </div>
+        <div class="pt-6 border-t border-slate-200 text-center">
+          <p class="text-lg font-bold text-navy-900 italic">${p.compromisoFirma || p.nombre}</p>
+          <p class="text-[11px] text-slate-500 mt-1">Firma digital registrada el: ${fechaFirma}</p>
+        </div>
+      `;
+      document.getElementById('printCompromisoModal').classList.remove('hidden');
+    };
+
+    // Botón Entrar al Sistema (Portada)
     document.getElementById('btnEnterSystem').addEventListener('click', () => {
       if (state.isAdmin) {
         enterApp('admin');
@@ -1301,8 +1083,267 @@
         document.getElementById('loginPasswordInput').value = '';
         document.getElementById('userLoginError').classList.add('hidden');
         document.getElementById('userLoginModal').classList.remove('hidden');
-        setTimeout(() => document.getElementById('loginUsuarioInput').focus(), 100);
       }
+    });
+
+    // Manejo de foto INE (Cámara o Archivo)
+    async function handleIneFile(input) {
+      if (!input.files || !input.files[0]) return;
+      try {
+        state.pendingIneBase64 = await fileToBase64(input.files[0]);
+        document.getElementById('inePreviewImg').src = state.pendingIneBase64;
+        document.getElementById('inePreviewContainer').classList.remove('hidden');
+      } catch (err) {
+        showToast('Error al procesar la imagen de la INE.', 'error');
+      }
+    }
+    const regIneCamara = document.getElementById('regIneCamara');
+    const regIneArchivo = document.getElementById('regIneArchivo');
+    if (regIneCamara) regIneCamara.addEventListener('change', () => handleIneFile(regIneCamara));
+    if (regIneArchivo) regIneArchivo.addEventListener('change', () => handleIneFile(regIneArchivo));
+    const btnRemoveIne = document.getElementById('btnRemoveIne');
+    if (btnRemoveIne) {
+      btnRemoveIne.addEventListener('click', () => {
+        state.pendingIneBase64 = '';
+        if (regIneCamara) regIneCamara.value = '';
+        if (regIneArchivo) regIneArchivo.value = '';
+        document.getElementById('inePreviewContainer').classList.add('hidden');
+      });
+    }
+
+    // Envío del formulario de Registro -> abre modal de Carta Compromiso
+    const registerFormEl = document.getElementById('registerForm');
+    if (registerFormEl) {
+      registerFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const usuario = document.getElementById('regUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+        const password = document.getElementById('regPassword').value.trim();
+        const nombre = [
+          document.getElementById('regNombre').value.trim(),
+          document.getElementById('regApellidoPaterno').value.trim(),
+          document.getElementById('regApellidoMaterno').value.trim()
+        ].filter(Boolean).join(' ');
+        const correo = document.getElementById('regCorreo').value.trim();
+        const telefono = document.getElementById('regTelefono').value.trim();
+        const fechaNac = document.getElementById('regFechaNac').value;
+        const banco = document.getElementById('regBanco').value.trim();
+        const cuenta = document.getElementById('regCuenta').value.trim();
+        const titular = document.getElementById('regTitular').value.trim();
+
+        if (!state.pendingIneBase64) {
+          showToast('Por favor toma o sube la fotografía de tu INE de frente.', 'warning');
+          return;
+        }
+        const existsUser = state.participants.some(p => (p.usuario || '').toLowerCase() === usuario)
+          || state.waitlist.some(w => (w.usuario || '').toLowerCase() === usuario);
+        if (existsUser) {
+          showToast(`El usuario "${usuario}" ya está registrado. Elige otro.`, 'error');
+          return;
+        }
+
+        const parts = fechaNac.split('-');
+        const birthMonth = Number(parts[1]);
+        const birthDay = Number(parts[2]);
+        const count = state.participants.filter(p => Number(p.birthMonth) === birthMonth).length;
+
+        const payload = {
+          usuario,
+          password,
+          nombre,
+          correo,
+          telefono,
+          fechaNac,
+          birthMonth,
+          mesAsignado: birthMonth,
+          birthDay,
+          banco,
+          cuenta,
+          titular,
+          ineFoto: state.pendingIneBase64,
+          createdAt: Date.now(),
+          pagos: {},
+          entrega: { realizado: false, voucher: '' }
+        };
+
+        if (count >= 2) {
+          state.pendingWaitlistData = payload;
+          document.getElementById('waitlistModalMsg').textContent =
+            `El mes de ${MONTHS_ES[birthMonth - 1]} ya tiene 2 personas registradas. ¿Deseas quedar anotado en la Lista de Espera?`;
+          document.getElementById('waitlistModal').classList.remove('hidden');
+          return;
+        }
+
+        state.pendingRegistration = payload;
+        document.getElementById('compromisoTextoDinamico').textContent =
+          `Yo, ${nombre}, con usuario "${usuario}", solicito integrarme a la Tanda 2027 en el mes de ${MONTHS_ES[birthMonth - 1]} 2027.`;
+        document.getElementById('compromisoFirmaInput').value = '';
+        document.getElementById('compromisoModal').classList.remove('hidden');
+      });
+    }
+
+    // Firma de Carta Compromiso y guardado final
+    const compromisoSignForm = document.getElementById('compromisoSignForm');
+    if (compromisoSignForm) {
+      compromisoSignForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.pendingRegistration) return;
+        const firma = document.getElementById('compromisoFirmaInput').value.trim();
+        if (firma.length < 3) {
+          showToast('Escribe tu nombre completo para firmar el compromiso.', 'warning');
+          return;
+        }
+        const newRecord = {
+          ...state.pendingRegistration,
+          compromisoFirma: firma,
+          compromisoFecha: new Date().toISOString()
+        };
+        await saveParticipant(newRecord);
+        state.pendingRegistration = null;
+        state.pendingIneBase64 = '';
+        if (document.getElementById('inePreviewContainer')) {
+          document.getElementById('inePreviewContainer').classList.add('hidden');
+        }
+        if (registerFormEl) registerFormEl.reset();
+        if (monthStatusBanner) monthStatusBanner.classList.add('hidden');
+        window.closeModal('compromisoModal');
+        showToast('¡Registro completado y carta compromiso firmada!', 'success');
+        backToWelcome();
+      });
+    }
+
+    // Promote Waitlist to Participant in any available month (Admin)
+    window.promoteWaitlist = (id) => {
+      if (!state.isAdmin) return;
+      const w = state.waitlist.find(x => x.id === id);
+      if (!w) return;
+
+      const select = document.getElementById('promoteMonthSelect');
+      select.innerHTML = '';
+      let availableCount = 0;
+      for (let m = 1; m <= 12; m++) {
+        const count = state.participants.filter(p => Number(p.birthMonth) === m).length;
+        if (count < 2) {
+          availableCount++;
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = `${MONTHS_ES[m - 1]} 2027 (${count}/2 ocupados)`;
+          if (m === Number(w.birthMonth)) opt.selected = true;
+          select.appendChild(opt);
+        }
+      }
+
+      if (availableCount === 0) {
+        showToast('No hay meses libres disponibles (todos están 2/2).', 'warning');
+        return;
+      }
+
+      document.getElementById('promoteWaitlistId').value = w.id;
+      document.getElementById('promoteModalInfo').textContent =
+        `Selecciona el mes libre al que deseas promover a ${w.nombre} (solicitó originalmente ${MONTHS_ES[(w.birthMonth || 1) - 1]}):`;
+      document.getElementById('promoteModal').classList.remove('hidden');
+    };
+
+    document.getElementById('promoteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+      const id = document.getElementById('promoteWaitlistId').value;
+      const targetMonth = Number(document.getElementById('promoteMonthSelect').value);
+      const w = state.waitlist.find(x => x.id === id);
+      if (!w) return;
+
+      const count = state.participants.filter(p => Number(p.birthMonth) === targetMonth).length;
+      if (count >= 2) {
+        showToast(`El mes de ${MONTHS_ES[targetMonth - 1]} ya no tiene cupo.`, 'warning');
+        return;
+      }
+
+      await saveParticipant({
+        ...w,
+        birthMonth: targetMonth,
+        mesAsignado: targetMonth,
+        createdAt: Date.now(),
+        pagos: {},
+        entrega: { realizado: false, voucher: '' }
+      });
+      await removeWaitlistEntry(id);
+      window.closeModal('promoteModal');
+      showToast(`${w.nombre} fue promovido a ${MONTHS_ES[targetMonth - 1]} 2027.`, 'success');
+    });
+
+    // Edit Participant (Admin Only)
+    window.openEditParticipant = (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+
+      const mesSelect = document.getElementById('editPartMes');
+      mesSelect.innerHTML = '';
+      for (let m = 1; m <= 12; m++) {
+        const count = state.participants.filter(x => Number(x.birthMonth) === m && x.id !== p.id).length;
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = `${MONTHS_ES[m - 1]} 2027 (${count}/2 otros)`;
+        if (m === Number(p.birthMonth)) opt.selected = true;
+        mesSelect.appendChild(opt);
+      }
+
+      document.getElementById('editPartId').value = p.id;
+      document.getElementById('editPartNombre').value = p.nombre || '';
+      document.getElementById('editPartUsuario').value = p.usuario || '';
+      document.getElementById('editPartPassword').value = p.password || '';
+      document.getElementById('editPartTelefono').value = p.telefono || '';
+      document.getElementById('editPartCorreo').value = p.correo || '';
+      document.getElementById('editPartFechaNac').value = p.fechaNac || '';
+      document.getElementById('editPartBanco').value = p.banco || '';
+      document.getElementById('editPartCuenta').value = p.cuenta || '';
+      document.getElementById('editPartTitular').value = p.titular || '';
+      document.getElementById('editParticipantModal').classList.remove('hidden');
+    };
+
+    document.getElementById('editParticipantForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+      const id = document.getElementById('editPartId').value;
+      const p = state.participants.find(x => x.id === id);
+      if (!p) return;
+
+      const newMonth = Number(document.getElementById('editPartMes').value);
+      const othersInMonth = state.participants.filter(x => Number(x.birthMonth) === newMonth && x.id !== id).length;
+      if (othersInMonth >= 2) {
+        showToast(`El mes de ${MONTHS_ES[newMonth - 1]} ya tiene 2 personas.`, 'warning');
+        return;
+      }
+
+      const newUsuario = document.getElementById('editPartUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+      const duplicateUser = state.participants.some(x => x.id !== id && (x.usuario || '').toLowerCase() === newUsuario);
+      if (duplicateUser) {
+        showToast(`El usuario "${newUsuario}" ya está en uso por otro participante.`, 'error');
+        return;
+      }
+
+      const newFechaNac = document.getElementById('editPartFechaNac').value;
+      const parts = newFechaNac.split('-');
+      const newBirthDay = Number(parts[2]) || p.birthDay;
+
+      const updated = {
+        ...p,
+        nombre: document.getElementById('editPartNombre').value.trim(),
+        usuario: newUsuario,
+        password: document.getElementById('editPartPassword').value.trim(),
+        telefono: document.getElementById('editPartTelefono').value.trim(),
+        correo: document.getElementById('editPartCorreo').value.trim(),
+        fechaNac: newFechaNac,
+        birthMonth: newMonth,
+        mesAsignado: newMonth,
+        birthDay: newBirthDay,
+        banco: document.getElementById('editPartBanco').value.trim(),
+        cuenta: document.getElementById('editPartCuenta').value.trim(),
+        titular: document.getElementById('editPartTitular').value.trim()
+      };
+
+      await saveParticipant(updated);
+      window.closeModal('editParticipantModal');
+      showToast(`Información de ${updated.nombre} actualizada.`, 'success');
     });
     document.getElementById('btnGoRegister').addEventListener('click', () => enterApp('registro'));
     document.getElementById('btnBackWelcome').addEventListener('click', backToWelcome);
@@ -1806,21 +1847,6 @@
       showToast('Registro eliminado de la lista de espera.', 'info');
     };
 
-    // Promote Waitlist to Participant if month has space
-    window.promoteWaitlist = async (id) => {
-      if (!state.isAdmin) return;
-      const w = state.waitlist.find(x => x.id === id);
-      if (!w) return;
-      const count = state.participants.filter(p => Number(p.birthMonth) === Number(w.birthMonth)).length;
-      if (count >= 2) {
-        showToast(`El mes de ${MONTHS_ES[w.birthMonth - 1]} aún está lleno (2/2).`, 'warning');
-        return;
-      }
-      await saveParticipant({ ...w, createdAt: Date.now(), pagos: {}, entrega: { realizado: false, voucher: '' } });
-      await removeWaitlistEntry(id);
-      showToast(`${w.nombre} fue promovido a participante.`, 'success');
-    };
-
     // RENDER FUNCTIONS
     function renderKPIs() {
       const cfgInput = document.getElementById('configMontoInput');
@@ -1977,6 +2003,7 @@
                     <input type="file" accept="image/*" class="hidden" onchange="adminUploadIne('${p.id}', this)" />
                   </label>
                   <button type="button" onclick="openPrintCompromiso('${p.id}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold cursor-pointer" title="Ver / Imprimir Carta Compromiso"><i class="fa-solid fa-file-signature"></i></button>
+                  <button type="button" onclick="openEditParticipant('${p.id}')" class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer" title="Editar información"><i class="fa-solid fa-pen-to-square"></i></button>
                   <button type="button" onclick="deleteParticipantById('${p.id}', '${safeName}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </td>
