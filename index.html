@@ -8,6 +8,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Firebase Compat SDKs (v10.12.2) - Estables para Realtime Database -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -54,6 +57,63 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ================= PANTALLA DE BIENVENIDA (PRIMERA PÁGINA) ================= -->
+  <div id="welcomeScreen" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 relative overflow-hidden">
+    <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-xl w-full bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-8 sm:p-10 text-center relative z-10 fade-in">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-navy-900 text-emerald-400 flex items-center justify-center text-3xl shadow-lg mb-5">
+        <i class="fa-solid fa-hand-holding-dollar"></i>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">Control de Tanda 2027</h1>
+      <p class="text-sm sm:text-base text-slate-600 font-medium mt-2">
+        24 Participantes • 2 por mes • Primer abono: 1 de enero 2027
+      </p>
+
+      <div class="mt-6 grid grid-cols-3 gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+        <div>
+          <i class="fa-solid fa-calendar-check text-emerald-600 text-base mb-1 block"></i>
+          <span class="font-semibold text-navy-900">15 y Último</span><br/>Días de cobro
+        </div>
+        <div>
+          <i class="fa-solid fa-users text-navy-900 text-base mb-1 block"></i>
+          <span class="font-semibold text-navy-900">2 por Mes</span><br/>Cupo limitado
+        </div>
+        <div>
+          <i class="fa-solid fa-shield-halved text-amber-500 text-base mb-1 block"></i>
+          <span class="font-semibold text-navy-900">Datos Seguros</span><br/>Privacidad total
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btnEnterSystem" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Entrar al Sistema</span>
+        </button>
+        <button id="btnGoRegister" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i>
+          <span>Registrarme en la Tanda</span>
+        </button>
+      </div>
+
+      <!-- Botón de Acceso Administrador en la pantalla de bienvenida -->
+      <div class="mt-4 flex justify-center">
+        <button id="btnWelcomeAdmin" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-400/80 font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-lock text-amber-600"></i>
+          <span id="btnWelcomeAdminText">Acceso Administrador</span>
+        </button>
+      </div>
+
+      <p class="text-[11px] text-slate-400 mt-6">
+        Sistema sincronizado en tiempo real con Firebase Realtime Database
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= APLICACIÓN PRINCIPAL (OCULTA AL INICIO) ================= -->
+  <div id="appShell" class="hidden min-h-screen flex-col">
+
   <!-- Navbar / Header -->
   <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -68,6 +128,9 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnBackWelcome" type="button" title="Volver al inicio" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200 border border-white/15 transition cursor-pointer">
+          <i class="fa-solid fa-house"></i> Inicio
+        </button>
         <span id="firebaseStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40">
           <i class="fa-solid fa-circle-notch fa-spin"></i> Conectando...
         </span>
@@ -279,6 +342,23 @@
             </div>
           </div>
 
+          <!-- Compromiso de Pago Puntual -->
+          <div class="rounded-2xl bg-amber-50 border border-amber-300 p-4 space-y-3">
+            <div class="flex items-center gap-2 text-amber-900 font-bold text-sm">
+              <i class="fa-solid fa-handshake text-amber-600 text-base"></i>
+              <span>Compromiso de Pago Puntual</span>
+            </div>
+            <p class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+              "Me comprometo formalmente a realizar mis abonos de manera puntual cada quincena (los días 15 y último de cada mes, iniciando el 1 de enero de 2027), evitando atrasos y no ser moroso con los pagos de la tanda, en respeto a todos los participantes."
+            </p>
+            <label class="flex items-start gap-2.5 cursor-pointer select-none pt-1">
+              <input type="checkbox" id="regCompromiso" class="mt-0.5 w-4 h-4 rounded border-amber-400 text-navy-900 focus:ring-navy-900 cursor-pointer" />
+              <span class="text-xs sm:text-sm font-semibold text-navy-900">
+                Acepto el compromiso de pagos puntuales y me comprometo a no ser moroso
+              </span>
+            </label>
+          </div>
+
           <div class="flex items-center justify-end gap-3 pt-2">
             <button type="reset" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer">
               Limpiar
@@ -387,10 +467,135 @@
             <tbody id="adminBankTableBody" class="divide-y divide-slate-100 text-sm">
               <!-- Populated by JS -->
             </tbody>
-    // Firebase Setup (Configuración real del proyecto latanda-3a567)
+          </table>
+        </div>
+      </div>
+
+      <!-- Waitlist Table (Admin Only) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h3 class="text-base font-bold text-navy-900 flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Lista de Espera (Solo Administrador)
+          </h3>
+          <p class="text-xs text-slate-500">Personas interesadas en meses que ya tienen sus 2 cupos ocupados.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Nombre</th>
+                <th class="py-3 px-4 font-semibold">Contacto</th>
+                <th class="py-3 px-4 font-semibold">Mes Deseado</th>
+                <th class="py-3 px-4 font-semibold">Datos Bancarios</th>
+                <th class="py-3 px-4 font-semibold text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="waitlistTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  </div><!-- /#appShell -->
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Modal: Admin Login -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+          <i class="fa-solid fa-lock text-amber-500"></i> Acceso Administrador
+        </h3>
+        <button type="button" onclick="closeModal('adminLoginModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+          <input type="password" id="adminPasswordInput" required placeholder="Ingresa la contraseña"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          <p id="adminLoginError" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Contraseña incorrecta. Intenta de nuevo.</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition cursor-pointer">
+          Ingresar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Waitlist Confirmation -->
+  <div id="waitlistModal" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-3">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="text-lg font-bold text-navy-900">Mes sin cupo disponible</h3>
+      <p id="waitlistModalMsg" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button type="button" onclick="closeModal('waitlistModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="confirmWaitlistBtn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 text-sm font-bold cursor-pointer">
+          Sí, entrar a Lista de Espera
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Voucher Preview -->
+  <div id="voucherModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden fade-in">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="voucherModalTitle" class="text-sm font-bold text-navy-900">Voucher</h3>
+        <button type="button" onclick="closeModal('voucherModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center">
+        <img id="voucherModalImg" src="" alt="Voucher" class="max-h-[70vh] rounded-xl shadow object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASS = 'tanda2027';
+    const MONTHS_ES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const DAYS_IN_MONTH_2027 = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const PERIODOS = [];
+    for (let m = 1; m <= 12; m++) {
+      PERIODOS.push({ id: `${m}_1`, label: `1 de ${MONTHS_ES[m - 1]} 2027` });
+      PERIODOS.push({ id: `${m}_15`, label: `15 de ${MONTHS_ES[m - 1]} 2027` });
+    }
+
+    const state = {
+      isAdmin: false,
+      montoAbono: 1000,
+      selectedPeriodo: PERIODOS[0].id,
+      participants: [],
+      waitlist: [],
+      pagosMap: {},
+      pendingWaitlistData: null
+    };
+
+    function countPaid(p) {
+      if (!p || !p.pagos) return 0;
+      return Object.values(p.pagos).filter(x => x && x.pagado).length;
+    }
+
+    // Firebase Setup (Realtime Database - latanda-3a567 con SDK compat)
     const firebaseConfig = {
       apiKey: "AIzaSyBmVb6_NSqlb4FfC30q-6o8z4kUJD1vNog",
       authDomain: "latanda-3a567.firebaseapp.com",
+      databaseURL: "https://latanda-3a567-default-rtdb.firebaseio.com",
       projectId: "latanda-3a567",
       storageBucket: "latanda-3a567.firebasestorage.app",
       messagingSenderId: "62975935158",
@@ -398,8 +603,8 @@
     };
 
     let db = null;
-    let auth = null;
     let useCloud = false;
+    let connectionTimeout = null;
 
     function updateFirebaseStatus(status, text) {
       const badge = document.getElementById('firebaseStatusBadge');
@@ -416,101 +621,148 @@
       }
     }
 
-    async function initFirebase() {
+    function showRtdbBannerError(msg) {
+      const syncBanner = document.getElementById('syncBanner');
+      if (!syncBanner) return;
+      syncBanner.className = 'mb-4 flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium';
+      document.getElementById('syncBannerText').textContent = msg;
+    }
+
+    function initFirebase() {
       try {
         updateFirebaseStatus('loading', 'Conectando...');
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        try {
-          await signInAnonymously(auth);
-        } catch (authErr) {
-          console.warn('Auth anónimo no habilitado, intentando lectura directa:', authErr.message);
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
         }
-
+        db = firebase.database();
         useCloud = true;
 
-        const handleSnapError = (err) => {
-          console.error('Error Firestore:', err);
-          updateFirebaseStatus('error', 'Revisar reglas de Firestore');
-          const syncBanner = document.getElementById('syncBanner');
-          syncBanner.className = 'mb-4 flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium';
-          document.getElementById('syncBannerText').textContent = 'No se pudo sincronizar con Firestore. Verifica las reglas de seguridad de lectura/escritura en la consola de Firebase (latanda-3a567).';
+        // Timeout de 5 segundos por si la red o reglas bloquean la respuesta
+        connectionTimeout = setTimeout(() => {
+          const badge = document.getElementById('firebaseStatusBadge');
+          if (badge && badge.textContent.includes('Conectando')) {
+            updateFirebaseStatus('error', 'Sin respuesta de RTDB');
+            showRtdbBannerError('Tiempo de espera agotado al conectar con Firebase RTDB. Verifica tu conexión o que las reglas de latanda-3a567 tengan ".read": true y ".write": true.');
+          }
+        }, 5000);
+
+        // Escuchar estado real de conexión (.info/connected)
+        db.ref('.info/connected').on('value', (snap) => {
+          if (snap.val() === true) {
+            clearTimeout(connectionTimeout);
+            updateFirebaseStatus('connected', 'Conectado a Firebase RTDB • latanda-3a567');
+          }
+        });
+
+        const handleRtdbError = (err) => {
+          clearTimeout(connectionTimeout);
+          console.error('Error Firebase RTDB:', err);
+          if (err && (err.code === 'PERMISSION_DENIED' || String(err.message).toLowerCase().includes('permission'))) {
+            updateFirebaseStatus('error', 'Error de Permisos');
+            showRtdbBannerError('Error de Permisos (PERMISSION_DENIED): En tu consola de Firebase → Realtime Database → Reglas, configura ".read": true y ".write": true para que la tanda pueda sincronizarse.');
+          } else {
+            updateFirebaseStatus('error', 'Error de conexión RTDB');
+            showRtdbBannerError('No se pudo sincronizar con Firebase Realtime Database (latanda-3a567).');
+          }
         };
 
-        // 1. Escuchar configuración general
-        onSnapshot(doc(db, 'tanda2027_config', 'general'), (snap) => {
-          updateFirebaseStatus('connected', 'Conectado a Firebase • latanda-3a567');
-          if (snap.exists() && snap.data().montoAbono) {
-            state.montoAbono = Number(snap.data().montoAbono);
+        // Lectura inicial a /tanda2027 (acepta null limpiamente como estado vacío)
+        db.ref('tanda2027').once('value').then((snap) => {
+          clearTimeout(connectionTimeout);
+          updateFirebaseStatus('connected', 'Conectado a Firebase RTDB • latanda-3a567');
+          const rootVal = snap.val();
+          if (rootVal === null) {
+            state.participants = [];
+            state.waitlist = [];
+            state.pagosMap = {};
             renderAll();
           }
-        }, handleSnapError);
+        }).catch(handleRtdbError);
 
-        // 2. Escuchar participantes
-        onSnapshot(collection(db, 'tanda2027_participantes'), (snap) => {
-          updateFirebaseStatus('connected', 'Conectado a Firebase • latanda-3a567');
+        // 1. Escuchar configuración (/tanda2027/config)
+        db.ref('tanda2027/config').on('value', (snap) => {
+          clearTimeout(connectionTimeout);
+          updateFirebaseStatus('connected', 'Conectado a Firebase RTDB • latanda-3a567');
+          const data = snap.val();
+          if (data && data.montoAbono) {
+            state.montoAbono = Number(data.montoAbono);
+          }
+          renderAll();
+        }, handleRtdbError);
+
+        // 2. Escuchar participantes (/tanda2027/participantes)
+        db.ref('tanda2027/participantes').on('value', (snap) => {
+          clearTimeout(connectionTimeout);
+          updateFirebaseStatus('connected', 'Conectado a Firebase RTDB • latanda-3a567');
+          const val = snap.val();
           const list = [];
-          snap.forEach(d => {
-            const data = d.data();
-            const fechaNac = data.fechaNac || '2000-01-01';
-            const parts = fechaNac.split('-');
-            list.push({
-              id: d.id,
-              ...data,
-              birthMonth: data.birthMonth || data.mesAsignado || Number(parts[1]),
-              birthDay: data.birthDay || Number(parts[2]),
-              createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.fechaRegistro || data.createdAt) || Date.now()),
-              pagos: data.pagos || {},
-              entrega: data.entrega || { realizado: Boolean(data.entregado), voucher: data.voucherEntrega || '' }
+          if (val && typeof val === 'object') {
+            Object.entries(val).forEach(([id, data]) => {
+              if (!data) return;
+              const fechaNac = data.fechaNac || '2000-01-01';
+              const parts = fechaNac.split('-');
+              list.push({
+                id,
+                ...data,
+                birthMonth: data.birthMonth || data.mesAsignado || Number(parts[1]),
+                birthDay: data.birthDay || Number(parts[2]),
+                createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.fechaRegistro || data.createdAt) || Date.now()),
+                pagos: data.pagos || {},
+                entrega: data.entrega || { realizado: Boolean(data.entregado), voucher: data.voucherEntrega || '' }
+              });
             });
-          });
+          }
           state.participants = list;
           syncPagosIntoParticipants();
           renderAll();
-        }, handleSnapError);
+        }, handleRtdbError);
 
-        // 3. Escuchar pagos (colección tanda2027_pagos)
-        onSnapshot(collection(db, 'tanda2027_pagos'), (snap) => {
+        // 3. Escuchar pagos (/tanda2027/pagos)
+        db.ref('tanda2027/pagos').on('value', (snap) => {
+          const val = snap.val();
           const map = {};
-          snap.forEach(d => {
-            const data = d.data();
-            if (!data.participanteId || !data.periodo) return;
-            if (!map[data.participanteId]) map[data.participanteId] = {};
-            map[data.participanteId][data.periodo] = {
-              pagado: Boolean(data.pagado),
-              voucher: data.voucher || '',
-              fechaPago: data.fechaPago || ''
-            };
-          });
+          if (val && typeof val === 'object') {
+            Object.values(val).forEach((data) => {
+              if (!data || !data.participanteId || !data.periodo) return;
+              if (!map[data.participanteId]) map[data.participanteId] = {};
+              map[data.participanteId][data.periodo] = {
+                pagado: Boolean(data.pagado),
+                voucher: data.voucher || '',
+                fechaPago: data.fechaPago || ''
+              };
+            });
+          }
           state.pagosMap = map;
           syncPagosIntoParticipants();
           renderAll();
-        }, handleSnapError);
+        }, handleRtdbError);
 
-        // 4. Escuchar lista de espera
-        onSnapshot(collection(db, 'tanda2027_espera'), (snap) => {
+        // 4. Escuchar lista de espera (/tanda2027/espera)
+        db.ref('tanda2027/espera').on('value', (snap) => {
+          const val = snap.val();
           const list = [];
-          snap.forEach(d => {
-            const data = d.data();
-            const fechaNac = data.fechaNac || '2000-01-01';
-            const parts = fechaNac.split('-');
-            list.push({
-              id: d.id,
-              ...data,
-              birthMonth: data.birthMonth || data.mesDeseado || Number(parts[1]),
-              birthDay: data.birthDay || Number(parts[2]),
-              createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.timestamp || data.createdAt) || Date.now())
+          if (val && typeof val === 'object') {
+            Object.entries(val).forEach(([id, data]) => {
+              if (!data) return;
+              const fechaNac = data.fechaNac || '2000-01-01';
+              const parts = fechaNac.split('-');
+              list.push({
+                id,
+                ...data,
+                birthMonth: data.birthMonth || data.mesDeseado || Number(parts[1]),
+                birthDay: data.birthDay || Number(parts[2]),
+                createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.timestamp || data.createdAt) || Date.now())
+              });
             });
-          });
+          }
           state.waitlist = list.sort((a, b) => a.createdAt - b.createdAt);
           renderAll();
-        }, handleSnapError);
+        }, handleRtdbError);
 
       } catch (e) {
-        console.warn('Error al inicializar Firebase:', e.message);
-        updateFirebaseStatus('error', 'Sin conexión a Firebase');
+        clearTimeout(connectionTimeout);
+        console.warn('Error al inicializar Firebase RTDB:', e.message);
+        updateFirebaseStatus('error', 'Sin conexión a Firebase RTDB');
       }
     }
 
@@ -523,7 +775,7 @@
       });
     }
 
-    // Cloud save helpers (usando colecciones tanda2027_*)
+    // Cloud save helpers (nodos /tanda2027/*)
     async function saveParticipant(p) {
       const payload = {
         nombre: p.nombre,
@@ -543,7 +795,7 @@
         entrega: p.entrega || { realizado: false, voucher: '' }
       };
       if (useCloud && db) {
-        await setDoc(doc(db, 'tanda2027_participantes', p.id), payload, { merge: true });
+        await db.ref(`tanda2027/participantes/${p.id}`).set(payload);
       } else {
         const idx = state.participants.findIndex(x => x.id === p.id);
         if (idx >= 0) state.participants[idx] = p;
@@ -553,7 +805,7 @@
     }
 
     async function savePagoPeriodo(participantId, periodoId, pagoObj) {
-      const docId = `${participantId}_p${periodoId}`;
+      const nodeKey = `${participantId}_p${periodoId}`;
       const payload = {
         participanteId: participantId,
         periodo: periodoId,
@@ -562,7 +814,7 @@
         voucher: pagoObj.voucher || ''
       };
       if (useCloud && db) {
-        await setDoc(doc(db, 'tanda2027_pagos', docId), payload, { merge: true });
+        await db.ref(`tanda2027/pagos/${nodeKey}`).set(payload);
       } else {
         const p = state.participants.find(x => x.id === participantId);
         if (p) {
@@ -575,7 +827,7 @@
 
     async function removeParticipant(id) {
       if (useCloud && db) {
-        await deleteDoc(doc(db, 'tanda2027_participantes', id));
+        await db.ref(`tanda2027/participantes/${id}`).remove();
       } else {
         state.participants = state.participants.filter(x => x.id !== id);
         renderAll();
@@ -598,7 +850,7 @@
         createdAt: w.createdAt || Date.now()
       };
       if (useCloud && db) {
-        await setDoc(doc(db, 'tanda2027_espera', w.id), payload);
+        await db.ref(`tanda2027/espera/${w.id}`).set(payload);
       } else {
         state.waitlist.push(w);
         renderAll();
@@ -607,7 +859,7 @@
 
     async function removeWaitlistEntry(id) {
       if (useCloud && db) {
-        await deleteDoc(doc(db, 'tanda2027_espera', id));
+        await db.ref(`tanda2027/espera/${id}`).remove();
       } else {
         state.waitlist = state.waitlist.filter(x => x.id !== id);
         renderAll();
@@ -617,10 +869,10 @@
     async function saveConfig(monto) {
       state.montoAbono = monto;
       if (useCloud && db) {
-        await setDoc(doc(db, 'tanda2027_config', 'general'), {
+        await db.ref('tanda2027/config').set({
           montoAbono: monto,
           fechaInicio: '2027-01-01'
-        }, { merge: true });
+        });
       }
       renderAll();
     }
@@ -646,10 +898,7 @@
       setTimeout(() => div.remove(), 3500);
     }
 
-    // Helper: Assign slots for a given month (1..12) following exact rules:
-    // - 1..15 -> day 15
-    // - 16..end -> last day of month
-    // - Tie -> earlier registration (createdAt) gets day 15, second gets last day
+    // Helper: Assign slots for a given month (1..12)
     function getMonthSlots(monthIndex1Based) {
       const members = state.participants
         .filter(p => Number(p.birthMonth) === monthIndex1Based)
@@ -662,7 +911,23 @@
         return [{ ...members[0], assignedDay: day }];
       }
 
-    // Compress image using <canvas> to stay well under Firestore 1MB document limit
+      const m1 = members[0];
+      const m2 = members[1];
+      const r1 = Number(m1.birthDay) <= 15 ? 1 : 2;
+      const r2 = Number(m2.birthDay) <= 15 ? 1 : 2;
+      if (r1 !== r2) {
+        return [
+          { ...m1, assignedDay: r1 === 1 ? 15 : lastDay },
+          { ...m2, assignedDay: r2 === 1 ? 15 : lastDay }
+        ].sort((a, b) => a.assignedDay - b.assignedDay);
+      }
+      return [
+        { ...m1, assignedDay: 15 },
+        { ...m2, assignedDay: lastDay }
+      ];
+    }
+
+    // Compress image using <canvas> to base64 JPEG
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -696,6 +961,38 @@
       });
     }
 
+    // Navigation between Welcome Screen and App Shell
+    function enterApp(tabName = 'resumen') {
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      const appShell = document.getElementById('appShell');
+      appShell.classList.remove('hidden');
+      appShell.classList.add('flex');
+      window.switchTab(tabName);
+    }
+
+    function backToWelcome() {
+      const appShell = document.getElementById('appShell');
+      appShell.classList.add('hidden');
+      appShell.classList.remove('flex');
+      document.getElementById('welcomeScreen').classList.remove('hidden');
+    }
+
+    document.getElementById('btnEnterSystem').addEventListener('click', () => enterApp('resumen'));
+    document.getElementById('btnGoRegister').addEventListener('click', () => enterApp('registro'));
+    document.getElementById('btnBackWelcome').addEventListener('click', backToWelcome);
+
+    // Acceso Administrador desde la pantalla de bienvenida
+    document.getElementById('btnWelcomeAdmin').addEventListener('click', () => {
+      if (state.isAdmin) {
+        enterApp('admin');
+      } else {
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('adminLoginError').classList.add('hidden');
+        document.getElementById('adminLoginModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
+      }
+    });
+
     // Global modal helpers
     window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
     window.openVoucher = (title, src) => {
@@ -722,7 +1019,7 @@
     };
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
     });
 
     // Admin Auth
@@ -734,7 +1031,7 @@
       if (state.isAdmin) {
         state.isAdmin = false;
         updateRoleUI();
-        switchTab('resumen');
+        window.switchTab('resumen');
         showToast('Sesión de administrador cerrada.', 'info');
       } else {
         document.getElementById('adminPasswordInput').value = '';
@@ -749,8 +1046,13 @@
       const val = document.getElementById('adminPasswordInput').value.trim();
       if (val === ADMIN_PASS) {
         state.isAdmin = true;
-        closeModal('adminLoginModal');
+        window.closeModal('adminLoginModal');
         updateRoleUI();
+        // Si inició sesión desde la pantalla de bienvenida, entrar directo al panel de administración
+        const welcomeEl = document.getElementById('welcomeScreen');
+        if (welcomeEl && !welcomeEl.classList.contains('hidden')) {
+          enterApp('admin');
+        }
         showToast('Modo Administrador activado.', 'success');
       } else {
         document.getElementById('adminLoginError').classList.remove('hidden');
@@ -758,18 +1060,21 @@
     });
 
     function updateRoleUI() {
+      const welcomeAdminBtnText = document.getElementById('btnWelcomeAdminText');
       if (state.isAdmin) {
         roleBadge.innerHTML = '<i class="fa-solid fa-shield-halved text-amber-300"></i> Administrador';
         roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/50';
         adminAuthBtn.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i><span>Salir de Admin</span>';
         adminAuthBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-rose-500 hover:bg-rose-400 text-white transition shadow-md cursor-pointer';
         adminTabBtn.classList.remove('hidden');
+        if (welcomeAdminBtnText) welcomeAdminBtnText.textContent = 'Entrar como Administrador';
       } else {
         roleBadge.innerHTML = '<i class="fa-solid fa-eye"></i> Vista Pública';
         roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700/80 text-slate-200 border border-slate-600';
         adminAuthBtn.innerHTML = '<i class="fa-solid fa-lock"></i><span>Modo Administrador</span>';
         adminAuthBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950 transition shadow-md cursor-pointer';
         adminTabBtn.classList.add('hidden');
+        if (welcomeAdminBtnText) welcomeAdminBtnText.textContent = 'Acceso Administrador';
       }
       renderAll();
     }
@@ -820,9 +1125,17 @@
       }
     });
 
-    // Registration Form Submit
+    // Registration Form Submit (con validación de compromiso obligatorio y redirección)
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      const compromisoCheck = document.getElementById('regCompromiso');
+      if (!compromisoCheck || !compromisoCheck.checked) {
+        showToast('Debes aceptar el compromiso de pagos puntuales para registrarte.', 'error');
+        if (compromisoCheck) compromisoCheck.focus();
+        return;
+      }
+
       const fechaNac = document.getElementById('regFechaNac').value;
       const parts = fechaNac.split('-');
       const birthMonth = Number(parts[1]);
@@ -857,19 +1170,20 @@
       document.getElementById('registerForm').reset();
       monthStatusBanner.classList.add('hidden');
       showToast(`${entry.nombre} registrado en ${MONTHS_ES[birthMonth - 1]} 2027.`, 'success');
-      switchTab('resumen');
+      window.switchTab('resumen');
     });
 
-    // Confirm Waitlist
+    // Confirm Waitlist (y redirección automática a Resumen / Cobros)
     document.getElementById('confirmWaitlistBtn').addEventListener('click', async () => {
       if (!state.pendingWaitlistData) return;
       await saveWaitlistEntry(state.pendingWaitlistData);
       const name = state.pendingWaitlistData.nombre;
       state.pendingWaitlistData = null;
-      closeModal('waitlistModal');
+      window.closeModal('waitlistModal');
       document.getElementById('registerForm').reset();
       monthStatusBanner.classList.add('hidden');
       showToast(`${name} fue agregado a la Lista de Espera.`, 'warning');
+      window.switchTab('resumen');
     });
 
     // Config save
@@ -1129,7 +1443,6 @@
     }
 
     function renderAdmin() {
-      // Banking data table
       const bankBody = document.getElementById('adminBankTableBody');
       bankBody.innerHTML = '';
       if (state.participants.length === 0) {
@@ -1159,7 +1472,6 @@
         });
       }
 
-      // Waitlist table
       const waitBody = document.getElementById('waitlistTableBody');
       waitBody.innerHTML = '';
       if (state.waitlist.length === 0) {
