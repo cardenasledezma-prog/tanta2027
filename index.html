@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Tanda 2027</title>
+  <title>Control de Tanda 2027</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome Icons -->
@@ -313,6 +313,160 @@
       </div>
     </section>
 
+    <!-- ================= TAB 2: REGISTRO ================= -->
+    <section id="tab-registro" class="tab-panel hidden fade-in max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-5 bg-gradient-to-r from-navy-900 to-navy-800 text-white">
+          <h2 class="text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-emerald-400"></i> Formulario de Registro - Tanda 2027
+          </h2>
+          <p class="text-xs text-slate-300 mt-1">
+            Completa tus datos en orden. Tu mes de cobro se asigna según tu fecha de nacimiento (máximo 2 personas por mes).
+          </p>
+        </div>
+
+        <form id="registerForm" class="p-6 space-y-5">
+          <!-- Datos Personales -->
+          <div>
+            <h3 class="text-sm font-bold text-navy-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-id-card text-emerald-600"></i> 1. Datos Personales
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre(s) *</label>
+                <input type="text" id="regNombre" required placeholder="Ej. Juan Carlos"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Apellido Paterno *</label>
+                <input type="text" id="regApellidoPaterno" required placeholder="Ej. Pérez"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Apellido Materno *</label>
+                <input type="text" id="regApellidoMaterno" required placeholder="Ej. López"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Correo Electrónico *</label>
+                <input type="email" id="regCorreo" required placeholder="correo@ejemplo.com"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono *</label>
+                <input type="tel" id="regTelefono" required placeholder="Ej. 8661234567"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Nacimiento *</label>
+                <input type="date" id="regFechaNac" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+
+            <!-- Banner dinámico de disponibilidad de mes -->
+            <div id="monthStatusBanner" class="hidden mt-4 rounded-xl p-4 border text-sm flex items-start gap-3">
+              <i id="monthStatusIcon" class="fa-solid fa-circle-info mt-0.5 text-lg"></i>
+              <div>
+                <p id="monthStatusTitle" class="font-bold"></p>
+                <p id="monthStatusDesc" class="text-xs mt-0.5"></p>
+              </div>
+            </div>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <!-- Credenciales de Acceso -->
+          <div>
+            <h3 class="text-sm font-bold text-navy-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-user-lock text-amber-500"></i> 2. Usuario y Contraseña
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">Tus datos quedarán vinculados a este usuario para que puedas consultar tus pagos en cualquier momento.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Usuario (sin espacios) *</label>
+                <input type="text" id="regUsuario" required minlength="3" placeholder="ej. juanperez"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono lowercase focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña (mín. 4 caracteres) *</label>
+                <input type="password" id="regPassword" required minlength="4" placeholder="Elige tu contraseña"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <!-- Datos Bancarios (Privados - Solo Administrador) -->
+          <div>
+            <h3 class="text-sm font-bold text-navy-900 uppercase tracking-wider mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-building-columns text-navy-900"></i> 3. Datos Bancarios para tu Pago
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">Información confidencial: <strong>solo el Administrador</strong> podrá ver estos datos.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Banco *</label>
+                <input type="text" id="regBanco" required placeholder="Ej. BBVA, Banorte"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Cuenta / CLABE *</label>
+                <input type="text" id="regCuenta" required placeholder="Número de cuenta o tarjeta"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">A nombre de (Titular) *</label>
+                <input type="text" id="regTitular" required placeholder="Nombre completo del titular"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+            <button type="button" onclick="backToWelcome()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-signature"></i> Registrarme en la Tanda
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: PAGOS Y VOUCHERS (SOLO ADMIN) ================= -->
+    <section id="tab-pagos" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-navy-900">Control de Pagos y Vouchers</h2>
+            <p class="text-xs text-slate-500">Selecciona el periodo para marcar abonos pagados y subir comprobantes.</p>
+          </div>
+          <select id="periodoSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-900"></select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Participante</th>
+                <th class="py-3 px-4 font-semibold text-center">Estado Abono</th>
+                <th class="py-3 px-4 font-semibold text-center">Voucher Abono</th>
+                <th class="py-3 px-4 font-semibold text-center">Entrega Tanda</th>
+                <th class="py-3 px-4 font-semibold text-center">Voucher Entrega</th>
+              </tr>
+            </thead>
+            <tbody id="pagosTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= TAB 4: SOLO ADMINISTRADOR ================= -->
     <section id="tab-admin" class="tab-panel hidden fade-in space-y-6">
       <!-- Admin Header -->
@@ -528,6 +682,77 @@
     </div>
   </div>
 
+  <!-- Modal: Carta Compromiso y Firma (Flotante al Registrarse) -->
+  <div id="compromisoModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden fade-in my-6">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+          <i class="fa-solid fa-file-signature text-amber-400"></i> Carta Compromiso de Pagos Puntuales
+        </h3>
+        <button type="button" onclick="closeModal('compromisoModal')" class="text-slate-300 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2 max-h-60 overflow-y-auto">
+          <p class="font-bold text-navy-900">TÉRMINOS, PLAZOS Y COMPROMISO — TANDA 2027</p>
+          <p id="compromisoTextoDinamico"></p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Primer abono:</strong> 1 de enero de 2027.</li>
+            <li><strong>Periodicidad:</strong> 24 abonos quincenales (días <strong>1</strong> y <strong>15</strong> de cada mes durante todo 2027).</li>
+            <li><strong>Días para realizar el pago:</strong> Cada participante cuenta con el mismo día de corte (día 1 o día 15) para cubrir su abono y enviar su comprobante (voucher).</li>
+            <li><strong>Fecha de cobro:</strong> Si tu cumpleaños es del 1 al 15 recibes tu pago el día 15 de tu mes; si es del 16 al fin de mes lo recibes el último día (en caso de empate, se asigna primero a quien se registró primero).</li>
+            <li><strong>Compromiso:</strong> Me comprometo formalmente a cumplir en tiempo y forma con los plazos y pagos establecidos hasta concluir los 24 periodos, evitando retrasos o morosidad que afecten a los demás integrantes.</li>
+          </ul>
+        </div>
+
+        <form id="compromisoSignForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-navy-900 mb-1">
+              Firma con tu nombre completo para aceptar el compromiso *
+            </label>
+            <input type="text" id="compromisoFirmaInput" required placeholder="Escribe tu nombre completo exacto"
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-900/30 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <p class="text-[11px] text-slate-500 mt-1">Tu firma y fecha quedarán guardadas en un registro privado visible solo para el Administrador.</p>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="closeModal('compromisoModal')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow cursor-pointer flex items-center gap-2">
+              <i class="fa-solid fa-check-double"></i> Firmar y Completar Registro
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ver / Imprimir Carta Compromiso (Solo Administrador) -->
+  <div id="printCompromisoModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden fade-in my-6">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between print:hidden">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i class="fa-solid fa-print text-amber-400"></i> Registro de Carta Compromiso (Solo Admin)
+        </h3>
+        <button type="button" onclick="closeModal('printCompromisoModal')" class="text-slate-300 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="printableCompromisoArea" class="p-6 space-y-4 text-sm text-slate-800">
+        <!-- Populated by JS -->
+      </div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 print:hidden">
+        <button type="button" onclick="closeModal('printCompromisoModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 cursor-pointer">
+          Cerrar
+        </button>
+        <button type="button" onclick="window.print()" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow cursor-pointer flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Imprimir Carta
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const ADMIN_PASS = 'tanda2027';
     const MONTHS_ES = [
@@ -549,7 +774,8 @@
       participants: [],
       waitlist: [],
       pagosMap: {},
-      pendingWaitlistData: null
+      pendingWaitlistData: null,
+      pendingRegistrationData: null
     };
 
     function countPaid(p) {
@@ -764,6 +990,9 @@
     async function saveParticipant(p) {
       const payload = {
         nombre: p.nombre,
+        nombres: p.nombres || '',
+        apellidoPaterno: p.apellidoPaterno || '',
+        apellidoMaterno: p.apellidoMaterno || '',
         usuario: (p.usuario || '').toLowerCase(),
         password: p.password || '',
         telefono: p.telefono,
@@ -775,6 +1004,9 @@
         banco: p.banco,
         cuenta: p.cuenta,
         titular: p.titular,
+        firma: p.firma || '',
+        fechaFirma: p.fechaFirma || '',
+        compromisoAceptado: Boolean(p.compromisoAceptado),
         fechaRegistro: p.fechaRegistro || new Date(p.createdAt || Date.now()).toISOString(),
         createdAt: p.createdAt || Date.now(),
         entregado: Boolean(p.entrega && p.entrega.realizado),
@@ -784,22 +1016,144 @@
       if (useCloud && db) {
         await db.ref(`tanda2027/participantes/${p.id}`).set(payload);
       } else {
-        const idx = state.participants.findIndex(x => x.id === p.id);
-        if (idx >= 0) state.participants[idx] = p;
-        else state.participants.push(p);
-        renderAll();
-      }
+    // Registration Form Submit (muestra carta compromiso flotante con firma o lista de espera si el mes está lleno)
+    const registerFormEl = document.getElementById('registerForm');
+    if (registerFormEl) {
+      registerFormEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const fechaNac = document.getElementById('regFechaNac').value;
+        const parts = fechaNac.split('-');
+        const birthMonth = Number(parts[1]);
+        const birthDay = Number(parts[2]);
+        const usuario = document.getElementById('regUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+        const password = document.getElementById('regPassword').value.trim();
+
+        const nombres = document.getElementById('regNombre').value.trim();
+        const apellidoPaterno = document.getElementById('regApellidoPaterno').value.trim();
+        const apellidoMaterno = document.getElementById('regApellidoMaterno').value.trim();
+        const nombreCompleto = `${nombres} ${apellidoPaterno} ${apellidoMaterno}`.replace(/\s+/g, ' ').trim();
+
+        if (!usuario || usuario.length < 3) {
+          showToast('Ingresa un usuario válido (mínimo 3 caracteres, sin espacios).', 'error');
+          return;
+        }
+        if (!password || password.length < 4) {
+          showToast('La contraseña debe tener al menos 4 caracteres.', 'error');
+          return;
+        }
+
+        const existsInParticipants = state.participants.some(p => (p.usuario || '').toLowerCase() === usuario);
+        const existsInWaitlist = state.waitlist.some(w => (w.usuario || '').toLowerCase() === usuario);
+        if (existsInParticipants || existsInWaitlist) {
+          showToast(`El usuario "${usuario}" ya está registrado. Elige otro.`, 'error');
+          return;
+        }
+
+        const entry = {
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          nombre: nombreCompleto,
+          nombres,
+          apellidoPaterno,
+          apellidoMaterno,
+          usuario,
+          password,
+          telefono: document.getElementById('regTelefono').value.trim(),
+          correo: document.getElementById('regCorreo').value.trim(),
+          fechaNac,
+          birthMonth,
+          birthDay,
+          banco: document.getElementById('regBanco').value.trim(),
+          cuenta: document.getElementById('regCuenta').value.trim(),
+          titular: document.getElementById('regTitular').value.trim(),
+          createdAt: Date.now(),
+          pagos: {},
+          entrega: { realizado: false, voucher: '' }
+        };
+
+        const monthCount = state.participants.filter(p => Number(p.birthMonth) === birthMonth).length;
+        if (monthCount >= 2) {
+          state.pendingWaitlistData = entry;
+          document.getElementById('waitlistModalMsg').textContent =
+            `Ya no hay cupo para ${MONTHS_ES[birthMonth - 1]} (2/2 ocupados). ¿Deseas estar en la lista de espera?`;
+          document.getElementById('waitlistModal').classList.remove('hidden');
+          return;
+        }
+
+        // Guardar datos temporalmente y mostrar pantalla flotante de Carta Compromiso con Firma
+        state.pendingRegistrationData = entry;
+        document.getElementById('compromisoTextoDinamico').innerHTML =
+          `Yo, <strong>${entry.nombre}</strong> (usuario: <span class="font-mono font-semibold">${entry.usuario}</span>), asignado al mes de <strong>${MONTHS_ES[birthMonth - 1]} 2027</strong>, acepto las siguientes condiciones de la Tanda 2027:`;
+        document.getElementById('compromisoFirmaInput').value = '';
+        document.getElementById('compromisoModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('compromisoFirmaInput').focus(), 100);
+      });
     }
 
-    async function savePagoPeriodo(participantId, periodoId, pagoObj) {
-      const nodeKey = `${participantId}_p${periodoId}`;
-      const payload = {
-        participanteId: participantId,
-        periodo: periodoId,
-        pagado: Boolean(pagoObj.pagado),
-        fechaPago: pagoObj.pagado ? (pagoObj.fechaPago || new Date().toISOString()) : '',
-        voucher: pagoObj.voucher || ''
+    // Confirmar Firma de Carta Compromiso y guardar en Firebase RTDB
+    document.getElementById('compromisoSignForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.pendingRegistrationData) return;
+      const firma = document.getElementById('compromisoFirmaInput').value.trim();
+      if (firma.length < 3) {
+        showToast('Por favor escribe tu nombre completo para firmar el compromiso.', 'error');
+        return;
+      }
+
+      const entry = {
+        ...state.pendingRegistrationData,
+        firma,
+        fechaFirma: new Date().toISOString(),
+        compromisoAceptado: true
       };
+      state.pendingRegistrationData = null;
+
+      await saveParticipant(entry);
+      window.closeModal('compromisoModal');
+      if (registerFormEl) registerFormEl.reset();
+      if (monthStatusBanner) monthStatusBanner.classList.add('hidden');
+
+      state.currentUserId = entry.id;
+      updateRoleUI();
+      showToast(`¡Registro completado y firmado! Bienvenido ${entry.nombre}.`, 'success');
+      window.switchTab('resumen');
+    });
+
+    // Ver e imprimir carta compromiso (Solo Administrador)
+    window.openPrintCompromiso = (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const fechaFirmaTxt = p.fechaFirma ? new Date(p.fechaFirma).toLocaleString('es-MX') : 'No registrada';
+      document.getElementById('printableCompromisoArea').innerHTML = `
+        <div class="border-b border-slate-300 pb-3 text-center">
+          <h4 class="text-lg font-extrabold text-navy-900">CARTA COMPROMISO — TANDA 2027</h4>
+          <p class="text-xs text-slate-500">Registro confidencial exclusivo para Administración</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><span class="font-bold text-slate-600">Participante:</span><br/>${p.nombre}</div>
+          <div><span class="font-bold text-slate-600">Usuario:</span><br/><span class="font-mono">${p.usuario || '-'}</span></div>
+          <div><span class="font-bold text-slate-600">Correo / Teléfono:</span><br/>${p.correo} • ${p.telefono}</div>
+          <div><span class="font-bold text-slate-600">Mes Asignado:</span><br/>${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027 (Nac: ${p.fechaNac})</div>
+        </div>
+        <div class="text-xs leading-relaxed space-y-2 text-slate-700">
+          <p>Por medio de la presente, me comprometo formalmente a participar en la <strong>Tanda 2027</strong> bajo las siguientes condiciones:</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Primer abono: <strong>1 de enero de 2027</strong>.</li>
+            <li>Periodicidad: <strong>24 abonos quincenales</strong> los días <strong>1</strong> y <strong>15</strong> de cada mes.</li>
+            <li>Plazo de pago: El abono deberá cubrirse en el día de corte correspondiente (1 o 15) enviando su comprobante.</li>
+            <li>Cumplimiento: Me comprometo a no incurrir en atrasos ni morosidad hasta concluir la tanda.</li>
+          </ul>
+        </div>
+        <div class="pt-6 border-t border-slate-300 text-center">
+          <p class="font-serif italic text-xl text-navy-900 font-bold">${p.firma || p.nombre}</p>
+          <div class="w-64 h-px bg-slate-800 mx-auto my-1"></div>
+          <p class="text-[11px] font-semibold text-slate-600">Firma de Conformidad del Participante</p>
+          <p class="text-[10px] text-slate-400 mt-1">Fecha y hora de firma: ${fechaFirmaTxt}</p>
+        </div>
+      `;
+      document.getElementById('printCompromisoModal').classList.remove('hidden');
+    };
       if (useCloud && db) {
         await db.ref(`tanda2027/pagos/${nodeKey}`).set(payload);
       } else {
@@ -1656,10 +2010,10 @@
             <td class="py-3 px-4 text-xs">${w.banco} • ${w.cuenta}<br/><span class="text-slate-500">${w.titular}</span></td>
             <td class="py-3 px-4 text-center">
               <div class="inline-flex items-center gap-1.5">
-                <button onclick="promoteWaitlist('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer" title="Mover a participantes si hay cupo">
-                  <i class="fa-solid fa-arrow-up"></i> Promover
+                <button onclick="openPrintCompromiso('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver e imprimir carta compromiso">
+                  <i class="fa-solid fa-file-signature"></i>
                 </button>
-                <button onclick="deleteWaitlistById('${w.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer">
+                <button onclick="deleteParticipantById('${p.id}', '${p.nombre.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar participante">
                   <i class="fa-solid fa-trash"></i>
                 </button>
               </div>
