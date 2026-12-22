@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Tanda 2027</title>
+  <title>Sistema de Tanda 2027</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome Icons -->
@@ -1026,10 +1026,6 @@
       appShell.classList.remove('flex');
       document.getElementById('welcomeScreen').classList.remove('hidden');
     }
-
-    document.getElementById('btnEnterSystem').addEventListener('click', () => enterApp('resumen'));
-    document.getElementById('btnGoRegister').addEventListener('click', () => enterApp('registro'));
-    document.getElementById('btnBackWelcome').addEventListener('click', backToWelcome);
 
     // Acceso Administrador desde la pantalla de bienvenida
     document.getElementById('btnWelcomeAdmin').addEventListener('click', () => {
