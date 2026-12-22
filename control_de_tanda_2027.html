@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Tanda 2027</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#1e3a5f',
+              900: '#0f2342',
+              950: '#08152b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #0f2342;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 35, 66, 0.25);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Navbar / Header -->
+  <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-xl shrink-0">
+          <i class="fa-solid fa-hand-holding-dollar"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Control de Tanda 2027</h1>
+          <p class="text-xs text-slate-300">24 Participantes • 2 por mes • Primer abono: 1 de enero 2027</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="firebaseStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Conectando...
+        </span>
+        <span id="roleBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700/80 text-slate-200 border border-slate-600">
+          <i class="fa-solid fa-eye"></i> Vista Pública
+        </span>
+        <button id="adminAuthBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950 transition shadow-md cursor-pointer">
+          <i class="fa-solid fa-lock"></i>
+          <span>Modo Administrador</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 overflow-x-auto">
+        <button data-tab="resumen" class="tab-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-table-list"></i> Resumen / Cobros
+        </button>
+        <button data-tab="registro" class="tab-btn text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i> Registro
+        </button>
+        <button data-tab="pagos" class="tab-btn text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-money-check-dollar"></i> Pagos y Vouchers
+        </button>
+        <button data-tab="admin" id="adminTabBtn" class="tab-btn hidden text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-shield-halved text-amber-500"></i> Solo Administrador
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Status Notification Banner (Cloud sync) -->
+    <div id="syncBanner" class="mb-4 hidden items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-cloud-check text-emerald-600"></i>
+        <span id="syncBannerText">Conectado y sincronizado en tiempo real.</span>
+      </div>
+    </div>
+
+    <!-- ================= TAB 1: RESUMEN / TABLA DE COBROS ================= -->
+    <section id="tab-resumen" class="tab-panel fade-in space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Participantes</p>
+            <p class="text-2xl font-extrabold text-navy-900 mt-1"><span id="kpiTotalPart">0</span> / 24</p>
+            <p class="text-xs text-slate-500 mt-0.5">Máximo 2 por cada mes</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-navy-900/10 text-navy-900 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-users"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Recaudado</p>
+            <p id="kpiRecaudado" class="text-2xl font-extrabold text-emerald-600 mt-1">$0</p>
+            <p class="text-xs text-slate-500 mt-0.5">Acumulado en abonos</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-sack-dollar"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tanda por Persona</p>
+            <p id="kpiMontoTanda" class="text-2xl font-extrabold text-navy-900 mt-1">$24,000</p>
+            <p class="text-xs text-slate-500 mt-0.5">Abono actual: <span id="kpiAbonoActual">$1,000</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-700 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-award"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Primer Abono</p>
+            <p class="text-xl font-extrabold text-amber-600 mt-1">1 Ene 2027</p>
+            <p class="text-xs text-slate-500 mt-0.5">Pagos 15 y último día</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-calendar-day"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Privacy Notice -->
+      <div class="bg-slate-800 text-slate-100 rounded-2xl px-4 py-3 flex items-center gap-3 text-xs sm:text-sm shadow-sm">
+        <i class="fa-solid fa-user-shield text-emerald-400 text-base shrink-0"></i>
+        <span>
+          <strong>Privacidad Protegida:</strong> Esta tabla pública no muestra números de cuenta, bancos ni datos bancarios sensibles. Solo el Administrador puede consultarlos.
+        </span>
+      </div>
+
+      <!-- Calendar / Monthly Summary Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-navy-900">Calendario y Tabla de Entregas 2027</h2>
+            <p class="text-xs text-slate-500">Cumpleaños del 1 al 15 cobran el día 15; del 16 al fin de mes cobran el último día (empates por orden de registro).</p>
+          </div>
+          <div id="emptyHintResumen" class="hidden">
+            <button onclick="switchTab('registro')" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition cursor-pointer">
+              + Registrar participante
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 font-semibold">Mes 2027</th>
+                <th class="py-3.5 px-4 font-semibold">Participante</th>
+                <th class="py-3.5 px-4 font-semibold">Fecha de Entrega</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Abonos Realizados</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Acumulado a Entregar</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Estado de Entrega</th>
+              </tr>
+            </thead>
+            <tbody id="resumenTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: REGISTRO ================= -->
+    <section id="tab-registro" class="tab-panel hidden fade-in">
+      <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-navy-900 text-white px-6 py-5">
+          <h2 class="text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-emerald-400"></i> Registro de Participante
+          </h2>
+          <p class="text-xs text-slate-300 mt-1">
+            El sistema te asignará automáticamente en el mes de tu cumpleaños. Solo hay 2 lugares disponibles por mes.
+          </p>
+        </div>
+
+        <form id="registerForm" class="p-6 space-y-5">
+          <!-- Real-time Month Availability Banner -->
+          <div id="monthStatusBanner" class="hidden rounded-xl p-4 border text-sm flex items-start gap-3">
+            <i id="monthStatusIcon" class="fa-solid mt-0.5 text-lg"></i>
+            <div>
+              <p id="monthStatusTitle" class="font-bold"></p>
+              <p id="monthStatusDesc" class="text-xs mt-0.5"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Nombre Completo *</label>
+              <input type="text" id="regNombre" required placeholder="Ej. Juan Pérez López"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Teléfono *</label>
+              <input type="tel" id="regTelefono" required placeholder="Ej. 866 123 4567"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900 text-sm" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Correo Electrónico *</label>
+              <input type="email" id="regCorreo" required placeholder="correo@ejemplo.com"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900 text-sm" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Fecha de Nacimiento *</label>
+              <input type="date" id="regFechaNac" required
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-900 text-sm" />
+              <p class="text-xs text-slate-500 mt-1">Se usará tu mes y día para asignarte tu fecha de cobro en 2027.</p>
+            </div>
+          </div>
+
+          <!-- Private Banking Data -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4">
+            <div class="flex items-center gap-2 text-navy-900 font-bold text-sm">
+              <i class="fa-solid fa-lock text-amber-500"></i>
+              <span>Datos Bancarios (Privados - Solo visibles para el Administrador)</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Banco *</label>
+                <input type="text" id="regBanco" required placeholder="Ej. BBVA, Banorte, Santander"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-navy-900 text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Número de Cuenta / CLABE *</label>
+                <input type="text" id="regCuenta" required placeholder="16 o 18 dígitos"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-navy-900 text-sm" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre del Titular de la Cuenta *</label>
+                <input type="text" id="regTitular" required placeholder="Nombre exacto como aparece en la cuenta"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-navy-900 text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button type="reset" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer">
+              Limpiar
+            </button>
+            <button type="submit" id="regSubmitBtn" class="px-6 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold shadow-md transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-check-circle"></i> Registrar en la Tanda
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: PAGOS Y VOUCHERS ================= -->
+    <section id="tab-pagos" class="tab-panel hidden fade-in space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-navy-900">Seguimiento de Abonos y Vouchers</h2>
+          <p class="text-xs text-slate-500">Primer abono el 1 de enero de 2027. Selecciona un periodo para consultar o registrar pagos.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="text-xs font-semibold text-slate-600">Periodo:</label>
+          <select id="periodoSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-900">
+            <!-- Generated by JS (24 periodos) -->
+          </select>
+        </div>
+      </div>
+
+      <!-- List of participants for selected period -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 font-semibold">Participante</th>
+                <th class="py-3.5 px-4 font-semibold">Mes Asignado</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Estado del Abono</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Voucher de Abono</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Entrega de Tanda</th>
+              </tr>
+            </thead>
+            <tbody id="pagosTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: SOLO ADMINISTRADOR ================= -->
+    <section id="tab-admin" class="tab-panel hidden fade-in space-y-6">
+      <!-- Admin Header -->
+      <div class="bg-gradient-to-r from-navy-900 to-navy-800 text-white rounded-2xl p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-amber-400"></i> Panel Exclusivo del Administrador
+          </h2>
+          <p class="text-xs text-slate-300 mt-1">
+            Acceso autorizado. Aquí puedes ver datos bancarios privados, gestionar la lista de espera y configurar la tanda.
+          </p>
+        </div>
+        <button id="exportJsonBtn" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-download"></i> Exportar Respaldo JSON
+        </button>
+      </div>
+
+      <!-- Configuration Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-base font-bold text-navy-900 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-navy-900"></i> Configuración de la Tanda
+        </h3>
+        <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+          <div class="w-full sm:w-64">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Monto por Abono (MXN)</label>
+            <input type="number" id="configMontoInput" min="100" step="50"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <button id="saveConfigBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow transition cursor-pointer">
+            Guardar Monto
+          </button>
+        </div>
+      </div>
+
+      <!-- Private Banking Data Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-navy-900 flex items-center gap-2">
+              <i class="fa-solid fa-building-columns text-navy-900"></i> Datos Bancarios de Participantes (Privado)
+            </h3>
+            <p class="text-xs text-slate-500">Información confidencial visible únicamente en modo administrador.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Nombre / Contacto</th>
+                <th class="py-3 px-4 font-semibold">Mes / Entrega</th>
+                <th class="py-3 px-4 font-semibold">Banco</th>
+                <th class="py-3 px-4 font-semibold">No. Cuenta / CLABE</th>
+                <th class="py-3 px-4 font-semibold">Titular</th>
+                <th class="py-3 px-4 font-semibold text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="adminBankTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+    // Firebase Setup (Configuración real del proyecto latanda-3a567)
+    const firebaseConfig = {
+      apiKey: "AIzaSyBmVb6_NSqlb4FfC30q-6o8z4kUJD1vNog",
+      authDomain: "latanda-3a567.firebaseapp.com",
+      projectId: "latanda-3a567",
+      storageBucket: "latanda-3a567.firebasestorage.app",
+      messagingSenderId: "62975935158",
+      appId: "1:62975935158:web:31d5ad8af84262ae95dc17"
+    };
+
+    let db = null;
+    let auth = null;
+    let useCloud = false;
+
+    function updateFirebaseStatus(status, text) {
+      const badge = document.getElementById('firebaseStatusBadge');
+      if (!badge) return;
+      if (status === 'connected') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50';
+        badge.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-300"></i> ${text}`;
+      } else if (status === 'error') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/50';
+        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-300"></i> ${text}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40';
+        badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${text}`;
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        updateFirebaseStatus('loading', 'Conectando...');
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        try {
+          await signInAnonymously(auth);
+        } catch (authErr) {
+          console.warn('Auth anónimo no habilitado, intentando lectura directa:', authErr.message);
+        }
+
+        useCloud = true;
+
+        const handleSnapError = (err) => {
+          console.error('Error Firestore:', err);
+          updateFirebaseStatus('error', 'Revisar reglas de Firestore');
+          const syncBanner = document.getElementById('syncBanner');
+          syncBanner.className = 'mb-4 flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium';
+          document.getElementById('syncBannerText').textContent = 'No se pudo sincronizar con Firestore. Verifica las reglas de seguridad de lectura/escritura en la consola de Firebase (latanda-3a567).';
+        };
+
+        // 1. Escuchar configuración general
+        onSnapshot(doc(db, 'tanda2027_config', 'general'), (snap) => {
+          updateFirebaseStatus('connected', 'Conectado a Firebase • latanda-3a567');
+          if (snap.exists() && snap.data().montoAbono) {
+            state.montoAbono = Number(snap.data().montoAbono);
+            renderAll();
+          }
+        }, handleSnapError);
+
+        // 2. Escuchar participantes
+        onSnapshot(collection(db, 'tanda2027_participantes'), (snap) => {
+          updateFirebaseStatus('connected', 'Conectado a Firebase • latanda-3a567');
+          const list = [];
+          snap.forEach(d => {
+            const data = d.data();
+            const fechaNac = data.fechaNac || '2000-01-01';
+            const parts = fechaNac.split('-');
+            list.push({
+              id: d.id,
+              ...data,
+              birthMonth: data.birthMonth || data.mesAsignado || Number(parts[1]),
+              birthDay: data.birthDay || Number(parts[2]),
+              createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.fechaRegistro || data.createdAt) || Date.now()),
+              pagos: data.pagos || {},
+              entrega: data.entrega || { realizado: Boolean(data.entregado), voucher: data.voucherEntrega || '' }
+            });
+          });
+          state.participants = list;
+          syncPagosIntoParticipants();
+          renderAll();
+        }, handleSnapError);
+
+        // 3. Escuchar pagos (colección tanda2027_pagos)
+        onSnapshot(collection(db, 'tanda2027_pagos'), (snap) => {
+          const map = {};
+          snap.forEach(d => {
+            const data = d.data();
+            if (!data.participanteId || !data.periodo) return;
+            if (!map[data.participanteId]) map[data.participanteId] = {};
+            map[data.participanteId][data.periodo] = {
+              pagado: Boolean(data.pagado),
+              voucher: data.voucher || '',
+              fechaPago: data.fechaPago || ''
+            };
+          });
+          state.pagosMap = map;
+          syncPagosIntoParticipants();
+          renderAll();
+        }, handleSnapError);
+
+        // 4. Escuchar lista de espera
+        onSnapshot(collection(db, 'tanda2027_espera'), (snap) => {
+          const list = [];
+          snap.forEach(d => {
+            const data = d.data();
+            const fechaNac = data.fechaNac || '2000-01-01';
+            const parts = fechaNac.split('-');
+            list.push({
+              id: d.id,
+              ...data,
+              birthMonth: data.birthMonth || data.mesDeseado || Number(parts[1]),
+              birthDay: data.birthDay || Number(parts[2]),
+              createdAt: typeof data.createdAt === 'number' ? data.createdAt : (Date.parse(data.timestamp || data.createdAt) || Date.now())
+            });
+          });
+          state.waitlist = list.sort((a, b) => a.createdAt - b.createdAt);
+          renderAll();
+        }, handleSnapError);
+
+      } catch (e) {
+        console.warn('Error al inicializar Firebase:', e.message);
+        updateFirebaseStatus('error', 'Sin conexión a Firebase');
+      }
+    }
+
+    function syncPagosIntoParticipants() {
+      if (!state.pagosMap) return;
+      state.participants.forEach(p => {
+        if (state.pagosMap[p.id]) {
+          p.pagos = { ...(p.pagos || {}), ...state.pagosMap[p.id] };
+        }
+      });
+    }
+
+    // Cloud save helpers (usando colecciones tanda2027_*)
+    async function saveParticipant(p) {
+      const payload = {
+        nombre: p.nombre,
+        telefono: p.telefono,
+        correo: p.correo,
+        fechaNac: p.fechaNac,
+        mesAsignado: p.birthMonth,
+        birthMonth: p.birthMonth,
+        birthDay: p.birthDay,
+        banco: p.banco,
+        cuenta: p.cuenta,
+        titular: p.titular,
+        fechaRegistro: p.fechaRegistro || new Date(p.createdAt || Date.now()).toISOString(),
+        createdAt: p.createdAt || Date.now(),
+        entregado: Boolean(p.entrega && p.entrega.realizado),
+        voucherEntrega: (p.entrega && p.entrega.voucher) || '',
+        entrega: p.entrega || { realizado: false, voucher: '' }
+      };
+      if (useCloud && db) {
+        await setDoc(doc(db, 'tanda2027_participantes', p.id), payload, { merge: true });
+      } else {
+        const idx = state.participants.findIndex(x => x.id === p.id);
+        if (idx >= 0) state.participants[idx] = p;
+        else state.participants.push(p);
+        renderAll();
+      }
+    }
+
+    async function savePagoPeriodo(participantId, periodoId, pagoObj) {
+      const docId = `${participantId}_p${periodoId}`;
+      const payload = {
+        participanteId: participantId,
+        periodo: periodoId,
+        pagado: Boolean(pagoObj.pagado),
+        fechaPago: pagoObj.pagado ? (pagoObj.fechaPago || new Date().toISOString()) : '',
+        voucher: pagoObj.voucher || ''
+      };
+      if (useCloud && db) {
+        await setDoc(doc(db, 'tanda2027_pagos', docId), payload, { merge: true });
+      } else {
+        const p = state.participants.find(x => x.id === participantId);
+        if (p) {
+          if (!p.pagos) p.pagos = {};
+          p.pagos[periodoId] = payload;
+        }
+        renderAll();
+      }
+    }
+
+    async function removeParticipant(id) {
+      if (useCloud && db) {
+        await deleteDoc(doc(db, 'tanda2027_participantes', id));
+      } else {
+        state.participants = state.participants.filter(x => x.id !== id);
+        renderAll();
+      }
+    }
+
+    async function saveWaitlistEntry(w) {
+      const payload = {
+        nombre: w.nombre,
+        telefono: w.telefono,
+        correo: w.correo,
+        fechaNac: w.fechaNac,
+        mesDeseado: w.birthMonth,
+        birthMonth: w.birthMonth,
+        birthDay: w.birthDay,
+        banco: w.banco,
+        cuenta: w.cuenta,
+        titular: w.titular,
+        timestamp: new Date(w.createdAt || Date.now()).toISOString(),
+        createdAt: w.createdAt || Date.now()
+      };
+      if (useCloud && db) {
+        await setDoc(doc(db, 'tanda2027_espera', w.id), payload);
+      } else {
+        state.waitlist.push(w);
+        renderAll();
+      }
+    }
+
+    async function removeWaitlistEntry(id) {
+      if (useCloud && db) {
+        await deleteDoc(doc(db, 'tanda2027_espera', id));
+      } else {
+        state.waitlist = state.waitlist.filter(x => x.id !== id);
+        renderAll();
+      }
+    }
+
+    async function saveConfig(monto) {
+      state.montoAbono = monto;
+      if (useCloud && db) {
+        await setDoc(doc(db, 'tanda2027_config', 'general'), {
+          montoAbono: monto,
+          fechaInicio: '2027-01-01'
+        }, { merge: true });
+      }
+      renderAll();
+    }
+
+    // Helper: Format Currency MXN
+    function formatMXN(num) {
+      return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(num || 0);
+    }
+
+    // Helper: Toast Notification
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-navy-900 text-white',
+        warning: 'bg-amber-500 text-navy-950'
+      };
+      div.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 fade-in`;
+      div.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${msg}</span>`;
+      container.appendChild(div);
+      setTimeout(() => div.remove(), 3500);
+    }
+
+    // Helper: Assign slots for a given month (1..12) following exact rules:
+    // - 1..15 -> day 15
+    // - 16..end -> last day of month
+    // - Tie -> earlier registration (createdAt) gets day 15, second gets last day
+    function getMonthSlots(monthIndex1Based) {
+      const members = state.participants
+        .filter(p => Number(p.birthMonth) === monthIndex1Based)
+        .sort((a, b) => a.createdAt - b.createdAt);
+
+      const lastDay = DAYS_IN_MONTH_2027[monthIndex1Based - 1];
+      if (members.length === 0) return [];
+      if (members.length === 1) {
+        const day = Number(members[0].birthDay) <= 15 ? 15 : lastDay;
+        return [{ ...members[0], assignedDay: day }];
+      }
+
+    // Compress image using <canvas> to stay well under Firestore 1MB document limit
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Global modal helpers
+    window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+    window.openVoucher = (title, src) => {
+      document.getElementById('voucherModalTitle').textContent = title;
+      document.getElementById('voucherModalImg').src = src;
+      document.getElementById('voucherModal').classList.remove('hidden');
+    };
+
+    // Tab switching
+    window.switchTab = (tabName) => {
+      if (tabName === 'admin' && !state.isAdmin) return;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === tabName) {
+          b.classList.add('tab-active');
+          b.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          b.classList.remove('tab-active');
+          b.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Admin Auth
+    const adminAuthBtn = document.getElementById('adminAuthBtn');
+    const roleBadge = document.getElementById('roleBadge');
+    const adminTabBtn = document.getElementById('adminTabBtn');
+
+    adminAuthBtn.addEventListener('click', () => {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        updateRoleUI();
+        switchTab('resumen');
+        showToast('Sesión de administrador cerrada.', 'info');
+      } else {
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('adminLoginError').classList.add('hidden');
+        document.getElementById('adminLoginModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
+      }
+    });
+
+    document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('adminPasswordInput').value.trim();
+      if (val === ADMIN_PASS) {
+        state.isAdmin = true;
+        closeModal('adminLoginModal');
+        updateRoleUI();
+        showToast('Modo Administrador activado.', 'success');
+      } else {
+        document.getElementById('adminLoginError').classList.remove('hidden');
+      }
+    });
+
+    function updateRoleUI() {
+      if (state.isAdmin) {
+        roleBadge.innerHTML = '<i class="fa-solid fa-shield-halved text-amber-300"></i> Administrador';
+        roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/50';
+        adminAuthBtn.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i><span>Salir de Admin</span>';
+        adminAuthBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-rose-500 hover:bg-rose-400 text-white transition shadow-md cursor-pointer';
+        adminTabBtn.classList.remove('hidden');
+      } else {
+        roleBadge.innerHTML = '<i class="fa-solid fa-eye"></i> Vista Pública';
+        roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700/80 text-slate-200 border border-slate-600';
+        adminAuthBtn.innerHTML = '<i class="fa-solid fa-lock"></i><span>Modo Administrador</span>';
+        adminAuthBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950 transition shadow-md cursor-pointer';
+        adminTabBtn.classList.add('hidden');
+      }
+      renderAll();
+    }
+
+    // Period selector setup
+    const periodoSelect = document.getElementById('periodoSelect');
+    PERIODOS.forEach(per => {
+      const opt = document.createElement('option');
+      opt.value = per.id;
+      opt.textContent = per.label;
+      periodoSelect.appendChild(opt);
+    });
+    periodoSelect.addEventListener('change', (e) => {
+      state.selectedPeriodo = e.target.value;
+      renderPagos();
+    });
+
+    // Real-time month availability check in Registration
+    const regFechaNac = document.getElementById('regFechaNac');
+    const monthStatusBanner = document.getElementById('monthStatusBanner');
+    regFechaNac.addEventListener('change', () => {
+      if (!regFechaNac.value) {
+        monthStatusBanner.classList.add('hidden');
+        return;
+      }
+      const parts = regFechaNac.value.split('-');
+      const month = Number(parts[1]);
+      const day = Number(parts[2]);
+      const count = state.participants.filter(p => Number(p.birthMonth) === month).length;
+
+      monthStatusBanner.classList.remove('hidden');
+      const icon = document.getElementById('monthStatusIcon');
+      const title = document.getElementById('monthStatusTitle');
+      const desc = document.getElementById('monthStatusDesc');
+
+      if (count >= 2) {
+        monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-amber-50 border-amber-300 text-amber-900';
+        icon.className = 'fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-lg';
+        title.textContent = `${MONTHS_ES[month - 1]} está lleno (2/2)`;
+        desc.textContent = 'Al enviar el formulario podrás elegir anotarte en la Lista de Espera.';
+      } else {
+        const lastDay = DAYS_IN_MONTH_2027[month - 1];
+        const estDay = day <= 15 ? 15 : lastDay;
+        monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-emerald-50 border-emerald-300 text-emerald-900';
+        icon.className = 'fa-solid fa-circle-check text-emerald-600 mt-0.5 text-lg';
+        title.textContent = `Cupo disponible en ${MONTHS_ES[month - 1]} (${count}/2)`;
+        desc.textContent = `Día estimado de cobro: ${estDay} de ${MONTHS_ES[month - 1]} 2027 (sujeto a orden de registro en caso de empate).`;
+      }
+    });
+
+    // Registration Form Submit
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fechaNac = document.getElementById('regFechaNac').value;
+      const parts = fechaNac.split('-');
+      const birthMonth = Number(parts[1]);
+      const birthDay = Number(parts[2]);
+
+      const entry = {
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        nombre: document.getElementById('regNombre').value.trim(),
+        telefono: document.getElementById('regTelefono').value.trim(),
+        correo: document.getElementById('regCorreo').value.trim(),
+        fechaNac,
+        birthMonth,
+        birthDay,
+        banco: document.getElementById('regBanco').value.trim(),
+        cuenta: document.getElementById('regCuenta').value.trim(),
+        titular: document.getElementById('regTitular').value.trim(),
+        createdAt: Date.now(),
+        pagos: {},
+        entrega: { realizado: false, voucher: '' }
+      };
+
+      const monthCount = state.participants.filter(p => Number(p.birthMonth) === birthMonth).length;
+      if (monthCount >= 2) {
+        state.pendingWaitlistData = entry;
+        document.getElementById('waitlistModalMsg').textContent =
+          `Ya no hay cupo para ${MONTHS_ES[birthMonth - 1]} (2/2 ocupados). ¿Deseas estar en la lista de espera?`;
+        document.getElementById('waitlistModal').classList.remove('hidden');
+        return;
+      }
+
+      await saveParticipant(entry);
+      document.getElementById('registerForm').reset();
+      monthStatusBanner.classList.add('hidden');
+      showToast(`${entry.nombre} registrado en ${MONTHS_ES[birthMonth - 1]} 2027.`, 'success');
+      switchTab('resumen');
+    });
+
+    // Confirm Waitlist
+    document.getElementById('confirmWaitlistBtn').addEventListener('click', async () => {
+      if (!state.pendingWaitlistData) return;
+      await saveWaitlistEntry(state.pendingWaitlistData);
+      const name = state.pendingWaitlistData.nombre;
+      state.pendingWaitlistData = null;
+      closeModal('waitlistModal');
+      document.getElementById('registerForm').reset();
+      monthStatusBanner.classList.add('hidden');
+      showToast(`${name} fue agregado a la Lista de Espera.`, 'warning');
+    });
+
+    // Config save
+    document.getElementById('saveConfigBtn').addEventListener('click', async () => {
+      const val = Number(document.getElementById('configMontoInput').value);
+      if (!val || val < 100) {
+        showToast('Ingresa un monto válido (mínimo $100).', 'error');
+        return;
+      }
+      await saveConfig(val);
+      showToast(`Monto por abono actualizado a ${formatMXN(val)}.`, 'success');
+    });
+
+    // Export JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const dataStr = JSON.stringify({
+        montoAbono: state.montoAbono,
+        participants: state.participants,
+        waitlist: state.waitlist,
+        exportedAt: new Date().toISOString()
+      }, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_tanda_2027.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.', 'success');
+    });
+
+    // Toggle Payment Status
+    window.togglePago = async (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
+      const updated = { ...curr, pagado: !curr.pagado };
+      await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
+      showToast(`Pago ${updated.pagado ? 'marcado como PAGADO' : 'desmarcado'} para ${p.nombre}.`, 'success');
+    };
+
+    // Upload Abono Voucher
+    window.uploadAbonoVoucher = async (participantId, input) => {
+      if (!state.isAdmin || !input.files || !input.files[0]) return;
+      try {
+        const base64 = await fileToBase64(input.files[0]);
+        const p = state.participants.find(x => x.id === participantId);
+        if (!p) return;
+        const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: true, voucher: '' };
+        const updated = { ...curr, pagado: true, voucher: base64 };
+        await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
+        showToast(`Voucher de abono comprimido y guardado para ${p.nombre}.`, 'success');
+      } catch (e) {
+        showToast('Error al cargar la imagen.', 'error');
+      }
+    };
+
+    // Toggle Entrega de Tanda
+    window.toggleEntrega = async (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      if (!p.entrega) p.entrega = { realizado: false, voucher: '' };
+      p.entrega.realizado = !p.entrega.realizado;
+      await saveParticipant(p);
+      showToast(`Entrega ${p.entrega.realizado ? 'marcada como REALIZADA' : 'pendiente'} para ${p.nombre}.`, 'success');
+    };
+
+    // Upload Entrega Voucher
+    window.uploadEntregaVoucher = async (participantId, input) => {
+      if (!state.isAdmin || !input.files || !input.files[0]) return;
+      try {
+        const base64 = await fileToBase64(input.files[0]);
+        const p = state.participants.find(x => x.id === participantId);
+        if (!p) return;
+        if (!p.entrega) p.entrega = { realizado: true, voucher: '' };
+        p.entrega.realizado = true;
+        p.entrega.voucher = base64;
+        await saveParticipant(p);
+        showToast(`Voucher de entrega subido para ${p.nombre}.`, 'success');
+      } catch (e) {
+        showToast('Error al cargar la imagen.', 'error');
+      }
+    };
+
+    // Delete Participant (Admin)
+    window.deleteParticipantById = async (id, name) => {
+      if (!state.isAdmin) return;
+      await removeParticipant(id);
+      showToast(`Participante ${name} eliminado.`, 'info');
+    };
+
+    // Delete Waitlist (Admin)
+    window.deleteWaitlistById = async (id) => {
+      if (!state.isAdmin) return;
+      await removeWaitlistEntry(id);
+      showToast('Registro eliminado de la lista de espera.', 'info');
+    };
+
+    // Promote Waitlist to Participant if month has space
+    window.promoteWaitlist = async (id) => {
+      if (!state.isAdmin) return;
+      const w = state.waitlist.find(x => x.id === id);
+      if (!w) return;
+      const count = state.participants.filter(p => Number(p.birthMonth) === Number(w.birthMonth)).length;
+      if (count >= 2) {
+        showToast(`El mes de ${MONTHS_ES[w.birthMonth - 1]} aún está lleno (2/2).`, 'warning');
+        return;
+      }
+      await saveParticipant({ ...w, createdAt: Date.now(), pagos: {}, entrega: { realizado: false, voucher: '' } });
+      await removeWaitlistEntry(id);
+      showToast(`${w.nombre} fue promovido a participante.`, 'success');
+    };
+
+    // RENDER FUNCTIONS
+    function renderAll() {
+      renderKPIs();
+      renderResumen();
+      renderPagos();
+      if (state.isAdmin) {
+        renderAdmin();
+      }
+    }
+
+    function renderKPIs() {
+      document.getElementById('kpiTotalPart').textContent = state.participants.length;
+      document.getElementById('kpiAbonoActual').textContent = formatMXN(state.montoAbono);
+      document.getElementById('kpiMontoTanda').textContent = formatMXN(state.montoAbono * 24);
+      const totalPaidCount = state.participants.reduce((acc, p) => acc + countPaid(p), 0);
+      document.getElementById('kpiRecaudado').textContent = formatMXN(totalPaidCount * state.montoAbono);
+      document.getElementById('configMontoInput').value = state.montoAbono;
+      document.getElementById('emptyHintResumen').classList.toggle('hidden', state.participants.length > 0);
+    }
+
+    function renderResumen() {
+      const tbody = document.getElementById('resumenTableBody');
+      tbody.innerHTML = '';
+
+      for (let m = 1; m <= 12; m++) {
+        const slots = getMonthSlots(m);
+        if (slots.length === 0) {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/60';
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-bold text-navy-900">${MONTHS_ES[m - 1]}</td>
+            <td colspan="5" class="py-3 px-4 text-xs text-slate-400 italic">0 / 2 lugares ocupados (Disponible para registro)</td>
+          `;
+          tbody.appendChild(tr);
+        } else {
+          slots.forEach((p, idx) => {
+            const paidCount = countPaid(p);
+            const acumulado = paidCount * state.montoAbono;
+            const entregado = p.entrega && p.entrega.realizado;
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 transition';
+            tr.innerHTML = `
+              <td class="py-3.5 px-4 font-bold text-navy-900 whitespace-nowrap">${idx === 0 ? MONTHS_ES[m - 1] : ''}</td>
+              <td class="py-3.5 px-4">
+                <div class="font-semibold text-slate-800">${p.nombre}</div>
+                <div class="text-xs text-slate-500">Cumpleaños: ${p.birthDay} de ${MONTHS_ES[m - 1]}</div>
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap font-medium text-navy-900">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold">
+                  <i class="fa-regular fa-calendar text-navy-900"></i> ${p.assignedDay} de ${MONTHS_ES[m - 1]} 2027
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-center font-semibold text-slate-700">${paidCount} / 24</td>
+              <td class="py-3.5 px-4 text-right font-bold text-emerald-700">${formatMXN(acumulado)}</td>
+              <td class="py-3.5 px-4 text-center">
+                ${entregado
+                  ? `<div class="inline-flex items-center gap-2">
+                       <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Pago Realizado</span>
+                       ${p.entrega.voucher ? `<button onclick="openVoucher('Entrega - ${p.nombre}', '${p.entrega.voucher}')" class="text-xs text-blue-600 hover:underline font-semibold cursor-pointer"><i class="fa-solid fa-image"></i> Ver</button>` : ''}
+                     </div>`
+                  : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pendiente</span>`
+                }
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+      }
+    }
+
+    function renderPagos() {
+      const tbody = document.getElementById('pagosTableBody');
+      tbody.innerHTML = '';
+
+      if (state.participants.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">Aún no hay participantes registrados.</td></tr>`;
+        return;
+      }
+
+      const sorted = [];
+      for (let m = 1; m <= 12; m++) {
+        getMonthSlots(m).forEach(p => sorted.push(p));
+      }
+
+      sorted.forEach(p => {
+        const pagoInfo = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
+        const entregaInfo = p.entrega || { realizado: false, voucher: '' };
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-4">
+            <div class="font-semibold text-slate-800">${p.nombre}</div>
+            <div class="text-xs text-slate-500">Cobro: ${p.assignedDay} de ${MONTHS_ES[p.birthMonth - 1]}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs font-semibold text-slate-600">${MONTHS_ES[p.birthMonth - 1]}</td>
+          <td class="py-3.5 px-4 text-center">
+            ${state.isAdmin
+              ? `<button onclick="togglePago('${p.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+                   ${pagoInfo.pagado ? '<i class="fa-solid fa-check"></i> Pagó' : '<i class="fa-regular fa-clock"></i> Pendiente'}
+                 </button>`
+              : `<span class="px-3 py-1.5 rounded-full text-xs font-bold ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                   ${pagoInfo.pagado ? 'Pagó' : 'No ha pagado'}
+                 </span>`
+            }
+          </td>
+          <td class="py-3.5 px-4 text-center">
+            <div class="flex items-center justify-center gap-2">
+              ${pagoInfo.voucher ? `<button onclick="openVoucher('Voucher Abono - ${p.nombre}', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image"></i> Ver</button>` : `<span class="text-xs text-slate-400">Sin voucher</span>`}
+              ${state.isAdmin
+                ? `<label class="px-2.5 py-1 rounded-lg bg-navy-900 text-white hover:bg-navy-800 text-xs font-semibold cursor-pointer">
+                     <i class="fa-solid fa-upload"></i> Subir
+                     <input type="file" accept="image/*" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
+                   </label>`
+                : ''
+              }
+            </div>
+          </td>
+          <td class="py-3.5 px-4 text-center">
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              ${state.isAdmin
+                ? `<button onclick="toggleEntrega('${p.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer ${entregaInfo.realizado ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}">
+                     ${entregaInfo.realizado ? 'Pago Realizado' : 'Marcar Entregado'}
+                   </button>`
+                : `<span class="px-2.5 py-1 rounded-full text-xs font-bold ${entregaInfo.realizado ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                     ${entregaInfo.realizado ? 'Pago Realizado' : 'Pendiente'}
+                   </span>`
+              }
+              ${entregaInfo.voucher ? `<button onclick="openVoucher('Voucher Entrega - ${p.nombre}', '${entregaInfo.voucher}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-receipt"></i></button>` : ''}
+              ${state.isAdmin
+                ? `<label class="px-2 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold cursor-pointer" title="Subir voucher de entrega">
+                     <i class="fa-solid fa-camera"></i>
+                     <input type="file" accept="image/*" class="hidden" onchange="uploadEntregaVoucher('${p.id}', this)" />
+                   </label>`
+                : ''
+              }
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAdmin() {
+      // Banking data table
+      const bankBody = document.getElementById('adminBankTableBody');
+      bankBody.innerHTML = '';
+      if (state.participants.length === 0) {
+        bankBody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Sin participantes registrados.</td></tr>`;
+      } else {
+        const sorted = [];
+        for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(p => sorted.push(p));
+        sorted.forEach(p => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-3 px-4">
+              <div class="font-semibold text-slate-800">${p.nombre}</div>
+              <div class="text-xs text-slate-500">${p.telefono} • ${p.correo}</div>
+            </td>
+            <td class="py-3 px-4 text-xs font-semibold">${p.assignedDay} ${MONTHS_ES[p.birthMonth - 1]}</td>
+            <td class="py-3 px-4 font-medium">${p.banco}</td>
+            <td class="py-3 px-4 font-mono text-xs">${p.cuenta}</td>
+            <td class="py-3 px-4 text-xs">${p.titular}</td>
+            <td class="py-3 px-4 text-center">
+              <button onclick="deleteParticipantById('${p.id}', '${p.nombre.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          `;
+          bankBody.appendChild(tr);
+        });
+      }
+
+      // Waitlist table
+      const waitBody = document.getElementById('waitlistTableBody');
+      waitBody.innerHTML = '';
+      if (state.waitlist.length === 0) {
+        waitBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">No hay personas en la lista de espera.</td></tr>`;
+      } else {
+        state.waitlist.forEach(w => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-semibold text-slate-800">${w.nombre}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${w.telefono}<br/>${w.correo}</td>
+            <td class="py-3 px-4 text-xs font-bold text-amber-700">${MONTHS_ES[w.birthMonth - 1]} (día ${w.birthDay})</td>
+            <td class="py-3 px-4 text-xs">${w.banco} • ${w.cuenta}<br/><span class="text-slate-500">${w.titular}</span></td>
+            <td class="py-3 px-4 text-center">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="promoteWaitlist('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer" title="Mover a participantes si hay cupo">
+                  <i class="fa-solid fa-arrow-up"></i> Promover
+                </button>
+                <button onclick="deleteWaitlistById('${w.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          `;
+          waitBody.appendChild(tr);
+        });
+      }
+    }
+
+    // Boot
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
