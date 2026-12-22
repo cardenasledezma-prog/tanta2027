@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Tanda 2027</title>
+  <title>Sistema de Tanda 2027 MACS</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -395,9 +395,16 @@
               <label class="block text-xs font-semibold text-slate-700 mb-1">
                 <i class="fa-solid fa-address-card text-navy-900 mr-1"></i> Fotografía de INE (Frente) *
               </label>
-              <input type="file" id="regIneFoto" accept="image/*" required
+              <input type="file" id="regIneFoto" accept="image/*" capture="environment" required
                 class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-slate-50 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-navy-900 file:text-white hover:file:bg-navy-800 cursor-pointer" />
-              <p class="text-[11px] text-slate-500 mt-1">Confidencial: solo el Administrador podrá consultar tu identificación.</p>
+              <p class="text-[11px] text-slate-500 mt-1">Puedes tomar la foto con la cámara de tu celular o subir el archivo. Confidencial: solo el Administrador podrá consultar tu identificación.</p>
+              <div id="inePreviewContainer" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+                <img id="inePreviewImg" src="" alt="Vista previa INE" class="w-16 h-12 object-cover rounded-lg border border-slate-300 shrink-0" />
+                <div class="text-xs">
+                  <p id="ineStatusText" class="font-bold text-amber-800"><i class="fa-solid fa-clock mr-1"></i> En espera para guardarse en Firebase</p>
+                  <p class="text-[11px] text-slate-600">Se guardará al firmar y completar tu registro.</p>
+                </div>
+              </div>
             </div>
 
             <!-- Banner dinámico de disponibilidad de mes -->
@@ -413,6 +420,16 @@
           <hr class="border-slate-200" />
 
           <!-- 3. Datos Bancarios (Privados - Solo Administrador) -->
+          <div>
+            <h3 class="text-sm font-bold text-navy-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-building-columns text-navy-900"></i> 3. Datos Bancarios (Privados)
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">Información confidencial: únicamente el Administrador podrá ver estos datos para realizar tu pago.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Banco *</label>
+                <input type="text" id="regBanco" required placeholder="Ej. BBVA, Banorte"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">No. Cuenta / CLABE *</label>
@@ -701,7 +718,7 @@
           <ul class="list-disc pl-5 space-y-1">
             <li><strong>Primer abono:</strong> 1 de enero de 2027.</li>
             <li><strong>Periodicidad:</strong> 24 abonos quincenales (días <strong>1</strong> y <strong>15</strong> de cada mes durante todo 2027).</li>
-            <li><strong>Días para realizar el pago:</strong> Cada participante cuenta con el mismo día de corte (día 1 o día 15) para cubrir su abono y enviar su comprobante (voucher).</li>
+            <li><strong>Tolerancia de pago:</strong> Los pagos se reciben los días <strong>1 y 15 de cada mes</strong>, empezando el <strong>1 de enero de 2027</strong>, debiendo enviar su comprobante (voucher) correspondiente.</li>
             <li><strong>Fecha de cobro:</strong> Si tu cumpleaños es del 1 al 15 recibes tu pago el día 15 de tu mes; si es del 16 al fin de mes lo recibes el último día (en caso de empate, se asigna primero a quien se registró primero).</li>
             <li><strong>Compromiso:</strong> Me comprometo formalmente a cumplir en tiempo y forma con los plazos y pagos establecidos hasta concluir los 24 periodos, evitando retrasos o morosidad que afecten a los demás integrantes.</li>
           </ul>
@@ -1159,12 +1176,34 @@
       window.closeModal('compromisoModal');
       if (registerFormEl) registerFormEl.reset();
       if (monthStatusBanner) monthStatusBanner.classList.add('hidden');
+      const inePreviewContainer = document.getElementById('inePreviewContainer');
+      if (inePreviewContainer) inePreviewContainer.classList.add('hidden');
 
       state.currentUserId = entry.id;
       updateRoleUI();
       showToast(`¡Registro completado y firmado! Bienvenido ${entry.nombre}.`, 'success');
       window.switchTab('resumen');
     });
+
+    // Vista previa de INE (cámara o archivo) en espera para guardarse
+    const regIneFotoInput = document.getElementById('regIneFoto');
+    if (regIneFotoInput) {
+      regIneFotoInput.addEventListener('change', async (e) => {
+        const container = document.getElementById('inePreviewContainer');
+        const imgEl = document.getElementById('inePreviewImg');
+        if (!e.target.files || !e.target.files[0]) {
+          if (container) container.classList.add('hidden');
+          return;
+        }
+        try {
+          const base64 = await fileToBase64(e.target.files[0]);
+          if (imgEl) imgEl.src = base64;
+          if (container) container.classList.remove('hidden');
+        } catch (err) {
+          showToast('No se pudo previsualizar la fotografía de la INE.', 'error');
+        }
+      });
+    }
 
     // Ver e imprimir carta compromiso (Solo Administrador)
     window.openPrintCompromiso = (participantId) => {
@@ -1188,7 +1227,7 @@
           <ul class="list-disc pl-5 space-y-1">
             <li>Primer abono: <strong>1 de enero de 2027</strong>.</li>
             <li>Periodicidad: <strong>24 abonos quincenales</strong> los días <strong>1</strong> y <strong>15</strong> de cada mes.</li>
-            <li>Plazo de pago: El abono deberá cubrirse en el día de corte correspondiente (1 o 15) enviando su comprobante.</li>
+            <li>Tolerancia de pago: Los pagos se reciben los días <strong>1 y 15 de cada mes</strong>, empezando el <strong>1 de enero de 2027</strong>, enviando su comprobante (voucher).</li>
             <li>Cumplimiento: Me comprometo a no incurrir en atrasos ni morosidad hasta concluir la tanda.</li>
           </ul>
         </div>
