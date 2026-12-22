@@ -1782,6 +1782,23 @@
       showToast(`Participante ${name} eliminado.`, 'info');
     };
 
+    // Upload / Replace INE Photo (Admin)
+    window.adminUploadIne = async (participantId, input) => {
+      if (!state.isAdmin || !input.files || !input.files[0]) return;
+      try {
+        const base64 = await fileToBase64(input.files[0]);
+        const p = state.participants.find(x => x.id === participantId);
+        if (!p) return;
+        p.ineFoto = base64;
+        await saveParticipant(p);
+        showToast(`Fotografía de INE actualizada para ${p.nombre}.`, 'success');
+      } catch (e) {
+        showToast('Error al cargar la imagen de la INE.', 'error');
+      } finally {
+        input.value = '';
+      }
+    };
+
     // Delete Waitlist (Admin)
     window.deleteWaitlistById = async (id) => {
       if (!state.isAdmin) return;
@@ -1955,6 +1972,10 @@
                     ? `<button type="button" onclick="openVoucher('INE - ${safeName}', '${p.ineFoto}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver INE"><i class="fa-solid fa-id-card"></i></button>`
                     : ''
                   }
+                  <label class="px-2 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1" title="${p.ineFoto ? 'Cambiar INE' : 'Subir INE'}">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                    <input type="file" accept="image/*" class="hidden" onchange="adminUploadIne('${p.id}', this)" />
+                  </label>
                   <button type="button" onclick="openPrintCompromiso('${p.id}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold cursor-pointer" title="Ver / Imprimir Carta Compromiso"><i class="fa-solid fa-file-signature"></i></button>
                   <button type="button" onclick="deleteParticipantById('${p.id}', '${safeName}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
                 </div>
