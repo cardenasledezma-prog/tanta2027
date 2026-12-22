@@ -145,10 +145,10 @@
         <span id="firebaseStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40">
           <i class="fa-solid fa-wifi"></i> Conectando...
         </span>
-        <span id="roleBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700/80 text-slate-200 border border-slate-600">
+        <span id="roleBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700/80 text-slate-200 border border-slate-600">
           <i class="fa-solid fa-eye"></i> Vista Pública
         </span>
-        <button id="adminAuthBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950 transition shadow-md cursor-pointer">
+        <button id="adminAuthBtn" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950 transition shadow-md cursor-pointer">
           <i class="fa-solid fa-lock"></i>
           <span>Modo Administrador</span>
         </button>
@@ -158,13 +158,13 @@
     <!-- Navigation Tabs -->
     <div class="bg-white border-b border-slate-200 shadow-sm">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 overflow-x-auto">
-        <button data-tab="resumen" id="resumenTabBtn" class="tab-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+        <button data-tab="resumen" id="resumenTabBtn" class="tab-btn hidden tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
           <i class="fa-solid fa-table-list"></i> <span id="tabResumenLabel">Mi Portal</span>
         </button>
         <button data-tab="registro" id="registroTabBtn" class="tab-btn text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
           <i class="fa-solid fa-user-plus"></i> Registro
         </button>
-        <button data-tab="pagos" id="pagosTabBtn" class="tab-btn text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+        <button data-tab="pagos" id="pagosTabBtn" class="tab-btn hidden text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
           <i class="fa-solid fa-money-check-dollar"></i> Pagos y Vouchers
         </button>
         <button data-tab="admin" id="adminTabBtn" class="tab-btn hidden text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
@@ -1407,6 +1407,7 @@
       const appShell = document.getElementById('appShell');
       appShell.classList.remove('hidden');
       appShell.classList.add('flex');
+      updateRoleUI();
       window.switchTab(tabName);
     }
 
@@ -2000,6 +2001,7 @@
     }
 
     // Boot
+    updateRoleUI();
     renderAll();
     initFirebase();
   </script>
