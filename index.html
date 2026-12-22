@@ -178,6 +178,14 @@
 
     <!-- Status Notification Banner (Cloud sync) -->
     <div id="syncBanner" class="mb-4 hidden items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+      <span id="syncBannerText"></span>
+      <button type="button" onclick="document.getElementById('syncBanner').classList.add('hidden')" class="text-current hover:opacity-70 cursor-pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- ================= TAB 1: RESUMEN / MI PORTAL ================= -->
+    <section id="tab-resumen" class="tab-panel fade-in space-y-6">
       <!-- Calendar / Monthly Summary Table (Solo Administrador) -->
       <div id="adminResumenSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -736,6 +744,23 @@
     }
 
     // Cloud save helpers (nodos /tanda2027/*)
+    async function saveConfig(newMonto) {
+      state.montoAbono = Number(newMonto);
+      if (useCloud && db) {
+        await db.ref('tanda2027/config').update({ abono: state.montoAbono, montoAbono: state.montoAbono });
+      }
+      renderAll();
+    }
+
+    async function removeWaitlistEntry(id) {
+      if (useCloud && db) {
+        await db.ref(`tanda2027/espera/${id}`).remove();
+      } else {
+        state.waitlist = state.waitlist.filter(x => x.id !== id);
+        renderAll();
+      }
+    }
+
     async function saveParticipant(p) {
       const payload = {
         nombre: p.nombre,
@@ -895,11 +920,11 @@
     });
 
     // Normalizar campo de usuario en registro (minúsculas sin espacios)
-    document.getElementById('regUsuario').addEventListener('input', (e) => {
-      e.target.value = e.target.value.toLowerCase().replace(/\s+/g, '');
-    });
-      }
-      renderAll();
+    const regUsuarioEl = document.getElementById('regUsuario');
+    if (regUsuarioEl) {
+      regUsuarioEl.addEventListener('input', (e) => {
+        e.target.value = e.target.value.toLowerCase().replace(/\s+/g, '');
+      });
     }
 
     // Helper: Format Currency MXN
@@ -1136,119 +1161,126 @@
 
     // Period selector setup
     const periodoSelect = document.getElementById('periodoSelect');
-    PERIODOS.forEach(per => {
-      const opt = document.createElement('option');
-      opt.value = per.id;
-      opt.textContent = per.label;
-      periodoSelect.appendChild(opt);
-    });
-    periodoSelect.addEventListener('change', (e) => {
-      state.selectedPeriodo = e.target.value;
-      renderPagos();
-    });
+    if (periodoSelect) {
+      PERIODOS.forEach(per => {
+        const opt = document.createElement('option');
+        opt.value = per.id;
+        opt.textContent = per.label;
+        periodoSelect.appendChild(opt);
+      });
+      periodoSelect.addEventListener('change', (e) => {
+        state.selectedPeriodo = e.target.value;
+        if (typeof renderPagos === 'function') renderPagos();
+      });
+    }
 
     // Real-time month availability check in Registration
     const regFechaNac = document.getElementById('regFechaNac');
     const monthStatusBanner = document.getElementById('monthStatusBanner');
-    regFechaNac.addEventListener('change', () => {
-      if (!regFechaNac.value) {
-        monthStatusBanner.classList.add('hidden');
-        return;
-      }
-      const parts = regFechaNac.value.split('-');
-      const month = Number(parts[1]);
-      const day = Number(parts[2]);
-      const count = state.participants.filter(p => Number(p.birthMonth) === month).length;
+    if (regFechaNac && monthStatusBanner) {
+      regFechaNac.addEventListener('change', () => {
+        if (!regFechaNac.value) {
+          monthStatusBanner.classList.add('hidden');
+          return;
+        }
+        const parts = regFechaNac.value.split('-');
+        const month = Number(parts[1]);
+        const day = Number(parts[2]);
+        const count = state.participants.filter(p => Number(p.birthMonth) === month).length;
 
-      monthStatusBanner.classList.remove('hidden');
-      const icon = document.getElementById('monthStatusIcon');
-      const title = document.getElementById('monthStatusTitle');
-      const desc = document.getElementById('monthStatusDesc');
+        monthStatusBanner.classList.remove('hidden');
+        const icon = document.getElementById('monthStatusIcon');
+        const title = document.getElementById('monthStatusTitle');
+        const desc = document.getElementById('monthStatusDesc');
 
-      if (count >= 2) {
-        monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-amber-50 border-amber-300 text-amber-900';
-        icon.className = 'fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-lg';
-        title.textContent = `${MONTHS_ES[month - 1]} está lleno (2/2)`;
-        desc.textContent = 'Al enviar el formulario podrás elegir anotarte en la Lista de Espera.';
-      } else {
-        const lastDay = DAYS_IN_MONTH_2027[month - 1];
-        const estDay = day <= 15 ? 15 : lastDay;
-        monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-emerald-50 border-emerald-300 text-emerald-900';
-        icon.className = 'fa-solid fa-circle-check text-emerald-600 mt-0.5 text-lg';
-        title.textContent = `Cupo disponible en ${MONTHS_ES[month - 1]} (${count}/2)`;
-        desc.textContent = `Día estimado de cobro: ${estDay} de ${MONTHS_ES[month - 1]} 2027 (sujeto a orden de registro en caso de empate).`;
-      }
-    });
+        if (count >= 2) {
+          monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-amber-50 border-amber-300 text-amber-900';
+          icon.className = 'fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-lg';
+          title.textContent = `${MONTHS_ES[month - 1]} está lleno (2/2)`;
+          desc.textContent = 'Al enviar el formulario podrás elegir anotarte en la Lista de Espera.';
+        } else {
+          const lastDay = DAYS_IN_MONTH_2027[month - 1];
+          const estDay = day <= 15 ? 15 : lastDay;
+          monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-emerald-50 border-emerald-300 text-emerald-900';
+          icon.className = 'fa-solid fa-circle-check text-emerald-600 mt-0.5 text-lg';
+          title.textContent = `Cupo disponible en ${MONTHS_ES[month - 1]} (${count}/2)`;
+          desc.textContent = `Día estimado de cobro: ${estDay} de ${MONTHS_ES[month - 1]} 2027 (sujeto a orden de registro en caso de empate).`;
+        }
+      });
+    }
 
     // Registration Form Submit (con validación de compromiso obligatorio y redirección)
-    document.getElementById('registerForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
+    const registerFormEl = document.getElementById('registerForm');
+    if (registerFormEl) {
+      registerFormEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
 
-      const compromisoCheck = document.getElementById('regCompromiso');
-      if (!compromisoCheck || !compromisoCheck.checked) {
-        showToast('Debes aceptar el compromiso de pagos puntuales para registrarte.', 'error');
-        if (compromisoCheck) compromisoCheck.focus();
-        return;
-      }
+        const compromisoCheck = document.getElementById('regCompromiso');
+        if (!compromisoCheck || !compromisoCheck.checked) {
+          showToast('Debes aceptar el compromiso de pagos puntuales para registrarte.', 'error');
+          if (compromisoCheck) compromisoCheck.focus();
+          return;
+        }
 
-      const fechaNac = document.getElementById('regFechaNac').value;
-      const parts = fechaNac.split('-');
-      const birthMonth = Number(parts[1]);
-      const birthDay = Number(parts[2]);
-      const usuario = document.getElementById('regUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
-      const password = document.getElementById('regPassword').value.trim();
+        const fechaNac = document.getElementById('regFechaNac').value;
+        const parts = fechaNac.split('-');
+        const birthMonth = Number(parts[1]);
+        const birthDay = Number(parts[2]);
+        const usuario = document.getElementById('regUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+        const password = document.getElementById('regPassword').value.trim();
 
-      if (!usuario || usuario.length < 3) {
-        showToast('Ingresa un usuario válido (mínimo 3 caracteres, sin espacios).', 'error');
-        return;
-      }
-      if (!password || password.length < 4) {
-        showToast('La contraseña debe tener al menos 4 caracteres.', 'error');
-        return;
-      }
+        if (!usuario || usuario.length < 3) {
+          showToast('Ingresa un usuario válido (mínimo 3 caracteres, sin espacios).', 'error');
+          return;
+        }
+        if (!password || password.length < 4) {
+          showToast('La contraseña debe tener al menos 4 caracteres.', 'error');
+          return;
+        }
 
-      const existsInParticipants = state.participants.some(p => (p.usuario || '').toLowerCase() === usuario);
-      const existsInWaitlist = state.waitlist.some(w => (w.usuario || '').toLowerCase() === usuario);
-      if (existsInParticipants || existsInWaitlist) {
-        showToast(`El usuario "${usuario}" ya está registrado. Elige otro.`, 'error');
-        return;
-      }
+        const existsInParticipants = state.participants.some(p => (p.usuario || '').toLowerCase() === usuario);
+        const existsInWaitlist = state.waitlist.some(w => (w.usuario || '').toLowerCase() === usuario);
+        if (existsInParticipants || existsInWaitlist) {
+          showToast(`El usuario "${usuario}" ya está registrado. Elige otro.`, 'error');
+          return;
+        }
 
-      const entry = {
-        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        nombre: document.getElementById('regNombre').value.trim(),
-        usuario,
-        password,
-        telefono: document.getElementById('regTelefono').value.trim(),
-        correo: document.getElementById('regCorreo').value.trim(),
-        fechaNac,
-        birthMonth,
-        birthDay,
-        banco: document.getElementById('regBanco').value.trim(),
-        cuenta: document.getElementById('regCuenta').value.trim(),
-        titular: document.getElementById('regTitular').value.trim(),
-        createdAt: Date.now(),
-        pagos: {},
-        entrega: { realizado: false, voucher: '' }
-      };
+        const entry = {
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          nombre: document.getElementById('regNombre').value.trim(),
+          usuario,
+          password,
+          telefono: document.getElementById('regTelefono').value.trim(),
+          correo: document.getElementById('regCorreo').value.trim(),
+          fechaNac,
+          birthMonth,
+          birthDay,
+          banco: document.getElementById('regBanco').value.trim(),
+          cuenta: document.getElementById('regCuenta').value.trim(),
+          titular: document.getElementById('regTitular').value.trim(),
+          createdAt: Date.now(),
+          pagos: {},
+          entrega: { realizado: false, voucher: '' }
+        };
 
-      const monthCount = state.participants.filter(p => Number(p.birthMonth) === birthMonth).length;
-      if (monthCount >= 2) {
-        state.pendingWaitlistData = entry;
-        document.getElementById('waitlistModalMsg').textContent =
-          `Ya no hay cupo para ${MONTHS_ES[birthMonth - 1]} (2/2 ocupados). ¿Deseas estar en la lista de espera?`;
-        document.getElementById('waitlistModal').classList.remove('hidden');
-        return;
-      }
+        const monthCount = state.participants.filter(p => Number(p.birthMonth) === birthMonth).length;
+        if (monthCount >= 2) {
+          state.pendingWaitlistData = entry;
+          document.getElementById('waitlistModalMsg').textContent =
+            `Ya no hay cupo para ${MONTHS_ES[birthMonth - 1]} (2/2 ocupados). ¿Deseas estar en la lista de espera?`;
+          document.getElementById('waitlistModal').classList.remove('hidden');
+          return;
+        }
 
-      await saveParticipant(entry);
-      document.getElementById('registerForm').reset();
-      monthStatusBanner.classList.add('hidden');
-      state.currentUserId = entry.id;
-      updateRoleUI();
-      showToast(`¡Bienvenido ${entry.nombre}! Registrado en ${MONTHS_ES[birthMonth - 1]} 2027.`, 'success');
-      window.switchTab('resumen');
-    });
+        await saveParticipant(entry);
+        registerFormEl.reset();
+        if (monthStatusBanner) monthStatusBanner.classList.add('hidden');
+        state.currentUserId = entry.id;
+        updateRoleUI();
+        showToast(`¡Bienvenido ${entry.nombre}! Registrado en ${MONTHS_ES[birthMonth - 1]} 2027.`, 'success');
+        window.switchTab('resumen');
+      });
+    }
 
     // Confirm Waitlist
     document.getElementById('confirmWaitlistBtn').addEventListener('click', async () => {
@@ -1381,6 +1413,64 @@
     };
 
     // RENDER FUNCTIONS
+    function renderKPIs() {
+      const cfgInput = document.getElementById('configMontoInput');
+      if (cfgInput && document.activeElement !== cfgInput) {
+        cfgInput.value = state.montoAbono;
+      }
+    }
+
+    function renderResumen() {
+      const tbody = document.getElementById('resumenTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const emptyHint = document.getElementById('emptyHintResumen');
+      const rows = [];
+      for (let m = 1; m <= 12; m++) {
+        getMonthSlots(m).forEach(member => rows.push(member));
+      }
+
+      if (emptyHint) {
+        emptyHint.classList.toggle('hidden', rows.length > 0);
+      }
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">No hay participantes registrados aún.</td></tr>`;
+        return;
+      }
+
+      rows.forEach(member => {
+        const paidCount = countPaid(member);
+        const acumulado = paidCount * state.montoAbono;
+        const entregado = member.entrega && member.entrega.realizado;
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-semibold text-navy-900">${MONTHS_ES[member.birthMonth - 1]}</td>
+          <td class="py-3 px-4 font-medium text-slate-800">${member.nombre}</td>
+          <td class="py-3 px-4 text-slate-600">${member.assignedDay} de ${MONTHS_ES[member.birthMonth - 1]} 2027</td>
+          <td class="py-3 px-4 text-center font-semibold text-emerald-700">${paidCount} / 24</td>
+          <td class="py-3 px-4 text-right font-bold text-navy-900">${formatMXN(acumulado)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${entregado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${entregado ? 'Entregado' : 'Pendiente'}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPagos() {
+      const tbody = document.getElementById('pagosTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      if (state.participants.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Sin participantes registrados.</td></tr>`;
+      }
+    }
+
     function renderAll() {
       renderKPIs();
       renderResumen();
