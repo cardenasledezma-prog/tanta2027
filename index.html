@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Tanda 2027 MACS</title>
+  <title>Control de Tanda 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1687,18 +1687,34 @@
       showToast('Respaldo JSON descargado.', 'success');
     });
 
-    // Toggle Payment Status
+    // Toggle Pago (Admin)
     window.togglePago = async (participantId) => {
       if (!state.isAdmin) return;
       const p = state.participants.find(x => x.id === participantId);
       if (!p) return;
       const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
-      const updated = { ...curr, pagado: !curr.pagado };
+      const updated = { ...curr, pagado: !curr.pagado, fechaPago: new Date().toISOString() };
       await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
-      showToast(`Pago ${updated.pagado ? 'marcado como PAGADO' : 'desmarcado'} para ${p.nombre}.`, 'success');
+      showToast(`Abono ${updated.pagado ? 'marcado como PAGADO' : 'marcado como PENDIENTE'} para ${p.nombre}.`, 'success');
     };
 
-    // Upload Abono Voucher
+    // Upload Abono Voucher (Usuario desde Mi Portal)
+    window.uploadUserVoucher = async (periodoId, input) => {
+      if (!state.currentUserId || !input.files || !input.files[0]) return;
+      try {
+        const base64 = await fileToBase64(input.files[0]);
+        const p = state.participants.find(x => x.id === state.currentUserId);
+        if (!p) return;
+        const curr = (p.pagos && p.pagos[periodoId]) || { pagado: false, voucher: '' };
+        const updated = { ...curr, pagado: curr.pagado, voucher: base64, fechaPago: new Date().toISOString() };
+        await savePagoPeriodo(p.id, periodoId, updated);
+        showToast('Comprobante (voucher) subido. El administrador confirmará tu pago.', 'success');
+      } catch (e) {
+        showToast('Error al cargar la imagen del voucher.', 'error');
+      }
+    };
+
+    // Upload Abono Voucher (Admin)
     window.uploadAbonoVoucher = async (participantId, input) => {
       if (!state.isAdmin || !input.files || !input.files[0]) return;
       try {
@@ -1825,218 +1841,246 @@
       const tbody = document.getElementById('pagosTableBody');
       if (!tbody) return;
       tbody.innerHTML = '';
-      if (state.participants.length === 0) {
+
+      const sorted = [];
+      for (let m = 1; m <= 12; m++) {
+        getMonthSlots(m).forEach(member => sorted.push(member));
+      }
+
+      if (sorted.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Sin participantes registrados.</td></tr>`;
+        return;
+      }
+
+      const periodoObj = PERIODOS.find(x => x.id === state.selectedPeriodo) || PERIODOS[0];
+
+      sorted.forEach(p => {
+        const pagoInfo = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
+        const entregado = Boolean(p.entrega && p.entrega.realizado);
+        const voucherEntrega = (p.entrega && p.entrega.voucher) || '';
+        const safeName = (p.nombre || '').replace(/'/g, '');
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-800">${p.nombre}</div>
+            <div class="text-xs text-slate-500">Cobra: ${p.assignedDay} de ${MONTHS_ES[p.birthMonth - 1]} 2027</div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button type="button" onclick="togglePago('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+              ${pagoInfo.pagado ? '<i class="fa-solid fa-check mr-1"></i>Pagado' : '<i class="fa-regular fa-clock mr-1"></i>Pendiente'}
+            </button>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+              ${pagoInfo.voucher
+                ? `<button type="button" onclick="openVoucher('Voucher Abono - ${safeName} (${periodoObj.label})', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                : ''
+              }
+              <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                <i class="fa-solid fa-upload"></i> ${pagoInfo.voucher ? 'Cambiar' : 'Subir'}
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
+              </label>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button type="button" onclick="toggleEntrega('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${entregado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              ${entregado ? '<i class="fa-solid fa-check-double mr-1"></i>Entregada' : 'Pendiente'}
+            </button>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+              ${voucherEntrega
+                ? `<button type="button" onclick="openVoucher('Voucher Entrega - ${safeName}', '${voucherEntrega}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                : ''
+              }
+              <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                <i class="fa-solid fa-upload"></i> ${voucherEntrega ? 'Cambiar' : 'Subir'}
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadEntregaVoucher('${p.id}', this)" />
+              </label>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAdmin() {
+      const bankTbody = document.getElementById('adminBankTableBody');
+      if (bankTbody) {
+        bankTbody.innerHTML = '';
+        const sorted = [];
+        for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(s => sorted.push(s));
+        if (sorted.length === 0) {
+          bankTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">No hay participantes registrados aún.</td></tr>`;
+        } else {
+          sorted.forEach(p => {
+            const safeName = (p.nombre || '').replace(/'/g, '');
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50';
+            tr.innerHTML = `
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-800">${p.nombre}</div>
+                <div class="text-xs text-slate-500">${p.telefono || ''} • ${p.correo || ''}</div>
+              </td>
+              <td class="py-3 px-4 text-xs font-mono">
+                <div class="font-bold text-navy-900">${p.usuario || '-'}</div>
+                <div class="text-slate-500">${p.password || '-'}</div>
+              </td>
+              <td class="py-3 px-4 text-xs text-slate-700">${MONTHS_ES[(p.birthMonth || 1) - 1]} • Día ${p.assignedDay}</td>
+              <td class="py-3 px-4 text-xs text-slate-700">${p.banco || '-'}</td>
+              <td class="py-3 px-4 text-xs font-mono text-slate-700">${p.cuenta || '-'}</td>
+              <td class="py-3 px-4 text-xs text-slate-700">${p.titular || '-'}</td>
+              <td class="py-3 px-4 text-center">
+                <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
+                  ${p.ineFoto
+                    ? `<button type="button" onclick="openVoucher('INE - ${safeName}', '${p.ineFoto}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver INE"><i class="fa-solid fa-id-card"></i></button>`
+                    : ''
+                  }
+                  <button type="button" onclick="openPrintCompromiso('${p.id}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold cursor-pointer" title="Ver / Imprimir Carta Compromiso"><i class="fa-solid fa-file-signature"></i></button>
+                  <button type="button" onclick="deleteParticipantById('${p.id}', '${safeName}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            `;
+            bankTbody.appendChild(tr);
+          });
+        }
+      }
+
+      const waitTbody = document.getElementById('waitlistTableBody');
+      if (waitTbody) {
+        waitTbody.innerHTML = '';
+        if (state.waitlist.length === 0) {
+          waitTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">No hay personas en lista de espera.</td></tr>`;
+        } else {
+          state.waitlist.forEach(w => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50';
+            tr.innerHTML = `
+              <td class="py-3 px-4 font-semibold text-slate-800">${w.nombre}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${w.telefono || ''}<br/>${w.correo || ''}</td>
+              <td class="py-3 px-4 text-xs font-semibold text-amber-700">${MONTHS_ES[(w.birthMonth || 1) - 1]}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${w.banco || '-'} • <span class="font-mono">${w.cuenta || '-'}</span></td>
+              <td class="py-3 px-4 text-center">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="promoteWaitlist('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer">Promover</button>
+                  <button type="button" onclick="deleteWaitlistById('${w.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            `;
+            waitTbody.appendChild(tr);
+          });
+        }
+      }
+    }
+
+    function renderUserPortal() {
+      if (!state.currentUserId) return;
+      const user = state.participants.find(x => x.id === state.currentUserId);
+      if (!user) return;
+
+      const slots = getMonthSlots(Number(user.birthMonth));
+      const userSlot = slots.find(s => s.id === user.id) || { ...user, assignedDay: Number(user.birthDay) <= 15 ? 15 : DAYS_IN_MONTH_2027[user.birthMonth - 1] };
+
+      document.getElementById('portalUserName').textContent = user.nombre;
+      document.getElementById('portalUsername').textContent = user.usuario || '-';
+      document.getElementById('portalPayDate').textContent = `${userSlot.assignedDay} de ${MONTHS_ES[user.birthMonth - 1]} 2027`;
+      document.getElementById('portalMonthLabel').textContent = `Mes asignado: ${MONTHS_ES[user.birthMonth - 1]}`;
+
+      const paidCount = countPaid(user);
+      document.getElementById('portalPaidCount').textContent = `${paidCount} / 24`;
+      document.getElementById('portalAbonoUnit').textContent = formatMXN(state.montoAbono);
+      document.getElementById('portalAccumulated').textContent = formatMXN(paidCount * state.montoAbono);
+      document.getElementById('portalTotalMeta').textContent = formatMXN(24 * state.montoAbono);
+
+      const entregado = Boolean(user.entrega && user.entrega.realizado);
+      document.getElementById('portalDeliveryStatus').innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${entregado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+          <i class="fa-solid ${entregado ? 'fa-circle-check' : 'fa-clock'}"></i>
+          ${entregado ? 'Entrega Realizada' : 'Pendiente de Entrega'}
+        </span>
+      `;
+
+      const tbody = document.getElementById('portalPaymentsBody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        PERIODOS.forEach((per, idx) => {
+          const info = (user.pagos && user.pagos[per.id]) || { pagado: false, voucher: '' };
+          const hasVoucher = Boolean(info.voucher);
+          let estadoBadge = '';
+          if (info.pagado) {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check mr-1"></i>Pagado</span>`;
+          } else if (hasVoucher) {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800"><i class="fa-solid fa-hourglass-half mr-1"></i>En revisión</span>`;
+          } else {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i class="fa-regular fa-clock mr-1"></i>Pendiente</span>`;
+          }
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-3 px-4 text-xs font-semibold text-slate-500">${idx + 1}</td>
+            <td class="py-3 px-4 font-medium text-slate-800">${per.label}</td>
+            <td class="py-3 px-4 text-center">${estadoBadge}</td>
+            <td class="py-3 px-4 text-center">
+              <div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                ${hasVoucher
+                  ? `<button type="button" onclick="openVoucher('Mi Voucher - ${per.label}', '${info.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                  : ''
+                }
+                <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                  <i class="fa-solid fa-upload"></i> ${hasVoucher ? 'Cambiar' : 'Subir Voucher'}
+                  <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadUserVoucher('${per.id}', this)" />
+                </label>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Matriz compacta (10pt) de todos los participantes
+      const mHead = document.getElementById('portalAllMatrixHead');
+      const mBody = document.getElementById('portalAllMatrixBody');
+      if (mHead && mBody) {
+        mHead.innerHTML = `
+          <tr>
+            <th class="sticky left-0 z-10 bg-slate-50 border-r border-slate-200 font-bold text-navy-900">Participante</th>
+            <th class="font-semibold text-center">Mes / Turno</th>
+            <th class="font-semibold text-center">Total</th>
+            ${PERIODOS.map((per, i) => `<th class="font-semibold text-center" title="${per.label}">${i + 1}</th>`).join('')}
+          </tr>
+        `;
+        mBody.innerHTML = '';
+        const allSorted = [];
+        for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(s => allSorted.push(s));
+        allSorted.forEach((p, idx) => {
+          const isMe = p.id === user.id;
+          const pCount = countPaid(p);
+          const turnoLabel = p.assignedDay === 15 ? '1er pago (15)' : '2do pago (Fin)';
+          const tr = document.createElement('tr');
+          tr.className = isMe ? 'bg-emerald-50/60 font-semibold' : 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="sticky left-0 z-10 ${isMe ? 'bg-emerald-50' : 'bg-white'} border-r border-slate-200 font-medium text-slate-800">${p.nombre}</td>
+            <td class="text-center text-slate-600">${MONTHS_ES[p.birthMonth - 1].slice(0, 3)} • ${turnoLabel}</td>
+            <td class="text-center font-bold text-emerald-700">${pCount}/24</td>
+            ${PERIODOS.map(per => {
+              const paid = Boolean(p.pagos && p.pagos[per.id] && p.pagos[per.id].pagado);
+              return `<td class="text-center font-bold ${paid ? 'text-emerald-600' : 'text-slate-300'}">${paid ? '✓' : '•'}</td>`;
+            }).join('')}
+          `;
+          mBody.appendChild(tr);
+        });
       }
     }
 
     function renderAll() {
       renderKPIs();
       renderResumen();
-      renderUserPortal();
       renderPagos();
-      if (state.isAdmin) {
-        renderAdmin();
-      }
-    }
-
-    function renderUserPortal() {
-      if (state.isAdmin || !state.currentUserId) return;
-      const p = state.participants.find(x => x.id === state.currentUserId);
-      if (!p) return;
-
-      const slots = getMonthSlots(Number(p.birthMonth));
-      const slotted = slots.find(s => s.id === p.id) || { ...p, assignedDay: Number(p.birthDay) <= 15 ? 15 : DAYS_IN_MONTH_2027[Number(p.birthMonth) - 1] };
-      const paidCount = countPaid(p);
-      const acumulado = paidCount * state.montoAbono;
-      const entregado = p.entrega && p.entrega.realizado;
-
-      document.getElementById('portalUserName').textContent = p.nombre;
-      document.getElementById('portalUsername').textContent = p.usuario || '';
-      document.getElementById('portalPayDate').textContent = `${slotted.assignedDay} de ${MONTHS_ES[p.birthMonth - 1]} 2027`;
-      document.getElementById('portalMonthLabel').textContent = `Mes asignado: ${MONTHS_ES[p.birthMonth - 1]}`;
-      document.getElementById('portalPaidCount').textContent = `${paidCount} / 24`;
-      document.getElementById('portalAbonoUnit').textContent = formatMXN(state.montoAbono);
-      document.getElementById('portalAccumulated').textContent = formatMXN(acumulado);
-      document.getElementById('portalTotalMeta').textContent = formatMXN(state.montoAbono * 24);
-
-      const statusEl = document.getElementById('portalDeliveryStatus');
-      if (entregado) {
-        statusEl.innerHTML = `<div class="inline-flex items-center gap-2 flex-wrap">
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Pago Realizado</span>
-          ${p.entrega.voucher ? `<button onclick="openVoucher('Mi Entrega - ${p.nombre}', '${p.entrega.voucher}')" class="text-xs text-blue-600 hover:underline font-semibold cursor-pointer"><i class="fa-solid fa-image"></i> Ver voucher</button>` : ''}
-        </div>`;
-      } else {
-        statusEl.innerHTML = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pendiente</span>`;
-      }
-
-      const tbody = document.getElementById('portalPaymentsBody');
-      tbody.innerHTML = '';
-      PERIODOS.forEach((per, i) => {
-        const pagoInfo = (p.pagos && p.pagos[per.id]) || { pagado: false, voucher: '' };
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50';
-        tr.innerHTML = `
-          <td class="py-2.5 px-4 text-xs text-slate-500 font-semibold">${i + 1}</td>
-          <td class="py-2.5 px-4 font-medium text-slate-800">${per.label}</td>
-          <td class="py-2.5 px-4 text-center">
-            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-              ${pagoInfo.pagado ? 'Pagado' : 'Pendiente'}
-            </span>
-          </td>
-          <td class="py-2.5 px-4 text-center">
-            ${pagoInfo.voucher
-              ? `<button onclick="openVoucher('Voucher ${per.label}', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image"></i> Ver</button>`
-              : `<span class="text-xs text-slate-400">Sin voucher</span>`
-            }
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      // Renderizar matriz compacta (10pt) con todos los participantes (solo nombre, mes, 1er/2do pago y ✓/•)
-      renderPortalAllMatrix();
-    }
-
-    function renderPortalAllMatrix() {
-      const thead = document.getElementById('portalAllMatrixHead');
-      const tbody = document.getElementById('portalAllMatrixBody');
-      if (!thead || !tbody) return;
-
-      const shortMonths = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-
-      // Encabezado compacto con primera columna fija sticky left-0 para celulares
-      let headHtml = `
-        <tr>
-          <th class="sticky left-0 z-20 bg-slate-100 border-r border-slate-200 font-bold text-navy-900 min-w-[140px]">Participante</th>
-          <th class="font-bold text-center text-slate-700">Mes</th>
-          <th class="font-bold text-center text-slate-700">Turno</th>
-          <th class="font-bold text-center text-navy-900 border-r border-slate-200">Total</th>
-      `;
-      PERIODOS.forEach((per, idx) => {
-        const mIdx = Math.floor(idx / 2);
-        const dia = idx % 2 === 0 ? '1' : '15';
-        headHtml += `<th class="text-center font-semibold text-slate-500 px-1.5" title="${per.label}">${shortMonths[mIdx]} ${dia}</th>`;
-      });
-      headHtml += `</tr>`;
-      thead.innerHTML = headHtml;
-
-      // Filas ordenadas por mes (1..12) y turno (día 15 = 1er pago, último día = 2do pago)
-      const sorted = [];
-      for (let m = 1; m <= 12; m++) {
-        getMonthSlots(m).forEach((member) => {
-          sorted.push(member);
-        });
-      }
-
-      tbody.innerHTML = '';
-      if (sorted.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="28" class="py-4 text-center text-slate-400">Sin participantes registrados aún.</td></tr>`;
-        return;
-      }
-
-      sorted.forEach((member) => {
-        const isFirstPay = Number(member.assignedDay) <= 15;
-        const turnoLabel = isFirstPay ? '1er pago' : '2do pago';
-        const turnoClass = isFirstPay ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800';
-        const isMe = member.id === state.currentUserId;
-        const rowBg = isMe ? 'bg-emerald-50/60' : 'bg-white';
-        const stickyBg = isMe ? 'bg-emerald-50' : 'bg-white';
-        const totalPaid = countPaid(member);
-
-        let rowHtml = `
-          <td class="sticky left-0 z-10 ${stickyBg} border-r border-slate-200 font-semibold ${isMe ? 'text-emerald-900' : 'text-slate-800'} max-w-[165px] truncate" title="${member.nombre}">
-            ${member.nombre} ${isMe ? '<span class="text-emerald-600 font-bold">(Tú)</span>' : ''}
-          </td>
-          <td class="text-center text-slate-600">${shortMonths[member.birthMonth - 1]}</td>
-          <td class="text-center"><span class="px-1.5 py-0.5 rounded font-semibold ${turnoClass}">${turnoLabel}</span></td>
-          <td class="text-center font-bold text-navy-900 border-r border-slate-200">${totalPaid}/24</td>
-        `;
-
-        PERIODOS.forEach((per) => {
-          const pagoInfo = member.pagos && member.pagos[per.id];
-          const isPaid = pagoInfo && pagoInfo.pagado;
-          rowHtml += `<td class="text-center px-1.5">${
-            isPaid
-              ? '<span class="text-emerald-600 font-bold" title="Pagado">✓</span>'
-              : '<span class="text-slate-300 font-bold" title="Pendiente">•</span>'
-          }</td>`;
-        });
-
-        const tr = document.createElement('tr');
-        tr.className = `${rowBg} hover:bg-slate-50`;
-        tr.innerHTML = rowHtml;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderAdmin() {
-      const bankBody = document.getElementById('adminBankTableBody');
-      bankBody.innerHTML = '';
-      if (state.participants.length === 0) {
-        bankBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">Sin participantes registrados.</td></tr>`;
-      } else {
-        const sorted = [];
-        for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(p => sorted.push(p));
-        sorted.forEach(p => {
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-slate-50';
-          tr.innerHTML = `
-            <td class="py-3 px-4">
-              <div class="font-semibold text-slate-800">${p.nombre}</div>
-              <div class="text-xs text-slate-500">${p.telefono} • ${p.correo}</div>
-            </td>
-            <td class="py-3 px-4 text-xs">
-              <div class="font-mono font-bold text-navy-900">${p.usuario || '-'}</div>
-              <div class="font-mono text-slate-600">Clave: <span class="font-semibold text-amber-700">${p.password || '-'}</span></div>
-            </td>
-            <td class="py-3 px-4 text-xs font-semibold">${p.assignedDay} ${MONTHS_ES[p.birthMonth - 1]}</td>
-            <td class="py-3 px-4 font-medium">${p.banco}</td>
-            <td class="py-3 px-4 font-mono text-xs">${p.cuenta}</td>
-            <td class="py-3 px-4 text-xs">${p.titular}</td>
-            <td class="py-3 px-4 text-center">
-              <div class="inline-flex items-center gap-1.5">
-                ${p.ineFoto ? `<button onclick="openVoucher('INE Frente - ${p.nombre.replace(/'/g, '')}', '${p.ineFoto}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer" title="Ver foto de INE"><i class="fa-solid fa-address-card"></i></button>` : ''}
-                <button onclick="openPrintCompromiso('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver e imprimir carta compromiso">
-                  <i class="fa-solid fa-file-signature"></i>
-                </button>
-                <button onclick="deleteParticipantById('${p.id}', '${p.nombre.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar participante">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-            </td>
-          `;
-          bankBody.appendChild(tr);
-        });
-      }
-
-      const waitBody = document.getElementById('waitlistTableBody');
-      waitBody.innerHTML = '';
-      if (state.waitlist.length === 0) {
-        waitBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">No hay personas en la lista de espera.</td></tr>`;
-      } else {
-        state.waitlist.forEach(w => {
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-slate-50';
-          tr.innerHTML = `
-            <td class="py-3 px-4 font-semibold text-slate-800">${w.nombre}</td>
-            <td class="py-3 px-4 text-xs text-slate-600">${w.telefono}<br/>${w.correo}</td>
-            <td class="py-3 px-4 text-xs font-bold text-amber-700">${MONTHS_ES[w.birthMonth - 1]} (día ${w.birthDay})</td>
-            <td class="py-3 px-4 text-xs">${w.banco} • ${w.cuenta}<br/><span class="text-slate-500">${w.titular}</span></td>
-            <td class="py-3 px-4 text-center">
-              <div class="inline-flex items-center gap-1.5">
-                <button onclick="promoteWaitlist('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer" title="Promover a participante">
-                  <i class="fa-solid fa-user-check"></i>
-                </button>
-                <button onclick="deleteWaitlistById('${w.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar de lista de espera">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-            </td>
-          `;
-          waitBody.appendChild(tr);
-        });
-      }
+      renderAdmin();
+      renderUserPortal();
     }
 
     // Boot
