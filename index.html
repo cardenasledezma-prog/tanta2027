@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Control de Tanda 2027</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome Icons -->
@@ -1016,6 +1017,37 @@
       if (useCloud && db) {
         await db.ref(`tanda2027/participantes/${p.id}`).set(payload);
       } else {
+        const idx = state.participants.findIndex(x => x.id === p.id);
+        if (idx >= 0) {
+          state.participants[idx] = { ...p, ...payload };
+        } else {
+          state.participants.push({ ...p, ...payload });
+        }
+        renderAll();
+      }
+    }
+
+    async function savePagoPeriodo(participantId, periodoId, pagoObj) {
+      const nodeKey = `${participantId}_${periodoId}`;
+      const payload = {
+        participanteId: participantId,
+        periodo: periodoId,
+        pagado: Boolean(pagoObj.pagado),
+        voucher: pagoObj.voucher || '',
+        fechaPago: pagoObj.fechaPago || new Date().toISOString()
+      };
+      if (useCloud && db) {
+        await db.ref(`tanda2027/pagos/${nodeKey}`).set(payload);
+      } else {
+        const p = state.participants.find(x => x.id === participantId);
+        if (p) {
+          if (!p.pagos) p.pagos = {};
+          p.pagos[periodoId] = payload;
+        }
+        renderAll();
+      }
+    }
+
     // Registration Form Submit (muestra carta compromiso flotante con firma o lista de espera si el mes está lleno)
     const registerFormEl = document.getElementById('registerForm');
     if (registerFormEl) {
@@ -1154,17 +1186,6 @@
       `;
       document.getElementById('printCompromisoModal').classList.remove('hidden');
     };
-      if (useCloud && db) {
-        await db.ref(`tanda2027/pagos/${nodeKey}`).set(payload);
-      } else {
-        const p = state.participants.find(x => x.id === participantId);
-        if (p) {
-          if (!p.pagos) p.pagos = {};
-          p.pagos[periodoId] = payload;
-        }
-        renderAll();
-      }
-    }
 
     async function removeParticipant(id) {
       if (useCloud && db) {
@@ -1986,9 +2007,14 @@
             <td class="py-3 px-4 font-mono text-xs">${p.cuenta}</td>
             <td class="py-3 px-4 text-xs">${p.titular}</td>
             <td class="py-3 px-4 text-center">
-              <button onclick="deleteParticipantById('${p.id}', '${p.nombre.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer">
-                <i class="fa-solid fa-trash"></i>
-              </button>
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openPrintCompromiso('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver e imprimir carta compromiso">
+                  <i class="fa-solid fa-file-signature"></i>
+                </button>
+                <button onclick="deleteParticipantById('${p.id}', '${p.nombre.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar participante">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
             </td>
           `;
           bankBody.appendChild(tr);
@@ -2010,10 +2036,10 @@
             <td class="py-3 px-4 text-xs">${w.banco} • ${w.cuenta}<br/><span class="text-slate-500">${w.titular}</span></td>
             <td class="py-3 px-4 text-center">
               <div class="inline-flex items-center gap-1.5">
-                <button onclick="openPrintCompromiso('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver e imprimir carta compromiso">
-                  <i class="fa-solid fa-file-signature"></i>
+                <button onclick="promoteWaitlist('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer" title="Promover a participante">
+                  <i class="fa-solid fa-user-check"></i>
                 </button>
-                <button onclick="deleteParticipantById('${p.id}', '${p.nombre.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar participante">
+                <button onclick="deleteWaitlistById('${w.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar de lista de espera">
                   <i class="fa-solid fa-trash"></i>
                 </button>
               </div>
