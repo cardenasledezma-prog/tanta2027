@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Tanda 2027</title>
+  <title>Tanda VIP 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -903,18 +903,22 @@
       'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
     ];
     const DAYS_IN_MONTH_2027 = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    const PERIODOS = [];
+    const PERIODOS = [
+      { id: '2027-01-01', label: '1 de Enero 2027 (para entrega del 13 Ene)' }
+    ];
     for (let m = 0; m < 12; m++) {
       PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-13`, label: `13 de ${MONTHS_ES[m]} 2027` });
       PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-28`, label: `28 de ${MONTHS_ES[m]} 2027` });
     }
 
-    // Devuelve el índice (0..23) del periodo de abono en el que el participante está EXENTO (la quincena anterior a su cobro)
+    // Devuelve el id del periodo de abono en el que el participante está EXENTO (la quincena anterior a su cobro)
     function getExemptPeriodoId(p) {
       if (!p || !p.birthMonth) return null;
       const slots = getMonthSlots(Number(p.birthMonth));
       const slot = slots.find(s => s.id === p.id);
       const assignedDay = slot ? slot.assignedDay : (Number(p.birthDay) <= 15 ? 13 : 28);
+      // Caso especial: quien cobra el 13 de enero queda exento del abono del 1 de enero
+      if (Number(p.birthMonth) === 1 && assignedDay === 13) return '2027-01-01';
       const payoutId = `2027-${String(p.birthMonth).padStart(2, '0')}-${assignedDay}`;
       const payoutIdx = PERIODOS.findIndex(per => per.id === payoutId);
       if (payoutIdx <= 0) return null;
