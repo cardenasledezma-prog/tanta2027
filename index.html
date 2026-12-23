@@ -12,6 +12,8 @@
   <!-- Firebase Compat SDKs (v10.12.2) - Estables para Realtime Database -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- PDF.js para convertir comprobantes PDF a imagen JPEG comprimida -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -439,7 +441,7 @@
                 </label>
                 <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shadow-sm transition">
                   <i class="fa-solid fa-folder-open"></i> Subir desde archivo
-                  <input type="file" id="regIneArchivo" accept="image/*" class="hidden" />
+                  <input type="file" id="regIneArchivo" accept="image/*,application/pdf,.pdf" class="hidden" />
                 </label>
               </div>
               <p class="text-[11px] text-slate-500 mt-1.5">Elige si deseas tomar la foto con la cámara de tu celular o subir el archivo. Confidencial: solo el Administrador podrá consultar tu identificación.</p>
@@ -946,6 +948,39 @@
     for (let m = 0; m < 12; m++) {
       PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-13`, label: `13 de ${MONTHS_ES[m]} 2027` });
       PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-28`, label: `28 de ${MONTHS_ES[m]} 2027` });
+    }
+
+    // Devuelve hasta 2 participantes del mes con su día de entrega asignado (13 o 28)
+    // Desempate: si ambos cumplen en el mismo rango, cobra el 13 quien se registró primero
+    function getMonthSlots(month) {
+      const members = state.participants
+        .filter(p => Number(p.birthMonth) === Number(month))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+        .slice(0, 2);
+
+      if (members.length === 0) return [];
+      if (members.length === 1) {
+        const p = members[0];
+        const assignedDay = Number(p.birthDay) <= 15 ? 13 : 28;
+        return [{ ...p, assignedDay }];
+      }
+
+      const [first, second] = members;
+      const firstRange = Number(first.birthDay) <= 15 ? 1 : 2;
+      const secondRange = Number(second.birthDay) <= 15 ? 1 : 2;
+
+      if (firstRange !== secondRange) {
+        return [
+          { ...first, assignedDay: firstRange === 1 ? 13 : 28 },
+          { ...second, assignedDay: secondRange === 1 ? 13 : 28 }
+        ].sort((a, b) => a.assignedDay - b.assignedDay);
+      }
+
+      // Mismo rango: se le da primero (día 13) al que se registró primero
+      return [
+        { ...first, assignedDay: 13 },
+        { ...second, assignedDay: 28 }
+      ];
     }
 
     // Devuelve el id del periodo de abono en el que el participante está EXENTO (la quincena anterior a su cobro)
@@ -1487,39 +1522,40 @@
       container.appendChild(div);
       setTimeout(() => div.remove(), 3500);
     }
-
-    // Helper: Assign slots for a given month (1..12)
-    // Helper: Assign slots for a given month (1..12) -> días 13 y 28
-    function getMonthSlots(monthIndex1Based) {
-      const members = state.participants
-        .filter(p => Number(p.birthMonth) === monthIndex1Based)
-        .sort((a, b) => a.createdAt - b.createdAt);
-
-      if (members.length === 0) return [];
-      if (members.length === 1) {
-        const day = Number(members[0].birthDay) <= 15 ? 13 : 28;
-        return [{ ...members[0], assignedDay: day }];
-      }
-
-      const m1 = members[0];
-      const m2 = members[1];
-      const r1 = Number(m1.birthDay) <= 15 ? 1 : 2;
-      const r2 = Number(m2.birthDay) <= 15 ? 1 : 2;
-      if (r1 !== r2) {
-        return [
-          { ...m1, assignedDay: r1 === 1 ? 13 : 28 },
-          { ...m2, assignedDay: r2 === 1 ? 13 : 28 }
-        ].sort((a, b) => a.assignedDay - b.assignedDay);
-      }
-      return [
-        { ...m1, assignedDay: 13 },
-        { ...m2, assignedDay: 28 }
-      ];
-    }
-
-    // Compress image using <canvas> to base64 JPEG
+    // Compress image or convert PDF (first page) using <canvas> to base64 JPEG
     function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
+      return new Promise(async (resolve, reject) => {
+        const isPdf = file.type === 'application/pdf' || (file.name && file.name.toLowerCase().endsWith('.pdf'));
+
+        if (isPdf) {
+          try {
+            if (typeof pdfjsLib === 'undefined') {
+              reject(new Error('PDF.js no está disponible.'));
+              return;
+            }
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const page = await pdf.getPage(1);
+            const initialViewport = page.getViewport({ scale: 1.5 });
+            const maxDim = 1000;
+            let scale = 1.5;
+            if (initialViewport.width > maxDim || initialViewport.height > maxDim) {
+              scale = Math.min(maxDim / (initialViewport.width / 1.5), maxDim / (initialViewport.height / 1.5));
+            }
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          } catch (err) {
+            reject(err);
+          }
+          return;
+        }
+
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
@@ -1973,7 +2009,7 @@
                   }
                   <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
                     <i class="fa-solid fa-upload"></i> ${pagoInfo.voucher ? 'Cambiar' : 'Subir'}
-                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
+                    <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
                   </label>
                 </div>`
             }
@@ -1995,7 +2031,7 @@
                   }
                   <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
                     <i class="fa-solid fa-upload"></i> ${voucherEntrega ? 'Cambiar' : 'Subir'}
-                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadEntregaVoucher('${p.id}', this)" />
+                    <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" onchange="uploadEntregaVoucher('${p.id}', this)" />
                   </label>
                 </div>`
               : `<span class="text-xs text-slate-400">No aplica</span>`
@@ -2240,7 +2276,7 @@
                     }
                     <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
                       <i class="fa-solid fa-upload"></i> ${hasVoucher ? 'Cambiar' : 'Subir Voucher'}
-                      <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadUserVoucher('${per.id}', this)" />
+                      <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" onchange="uploadUserVoucher('${per.id}', this)" />
                     </label>
                   </div>`
               }
