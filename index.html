@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Tanda 2027</title>
+  <title>Sistema Tanda 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1827,12 +1827,25 @@
         const p = state.participants.find(x => x.id === state.currentUserId);
         if (!p) return;
         const curr = (p.pagos && p.pagos[periodoId]) || { pagado: false, voucher: '' };
-        const updated = { ...curr, pagado: curr.pagado, voucher: base64, fechaPago: new Date().toISOString() };
+        const updated = { ...curr, voucher: base64 };
         await savePagoPeriodo(p.id, periodoId, updated);
-        showToast('Comprobante (voucher) subido. El administrador confirmará tu pago.', 'success');
+        showToast('Voucher subido correctamente. Queda en revisión del Administrador.', 'success');
       } catch (e) {
-        showToast('Error al cargar la imagen del voucher.', 'error');
+        showToast('Error al cargar el comprobante.', 'error');
+      } finally {
+        input.value = '';
       }
+    };
+
+    // Toggle Estado de Abono (Admin: Pendiente <-> Pagado)
+    window.togglePago = async (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
+      const updated = { ...curr, pagado: !curr.pagado, fechaPago: new Date().toISOString() };
+      await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
+      showToast(`Abono de ${p.nombre} marcado como ${updated.pagado ? 'PAGADO' : 'PENDIENTE'}.`, 'success');
     };
 
     // Upload Abono Voucher (Admin)
@@ -2036,99 +2049,6 @@
                 </div>`
               : `<span class="text-xs text-slate-400">No aplica</span>`
             }
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderPagos() {
-      const tbody = document.getElementById('pagosTableBody');
-      if (!tbody) return;
-      tbody.innerHTML = '';
-
-      const sorted = [];
-      for (let m = 1; m <= 12; m++) {
-        getMonthSlots(m).forEach(member => sorted.push(member));
-      }
-
-      if (sorted.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Sin participantes registrados.</td></tr>`;
-        return;
-      }
-
-      const periodoObj = PERIODOS.find(x => x.id === state.selectedPeriodo) || PERIODOS[0];
-
-      sorted.forEach(p => {
-        const pagoInfo = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
-        const entregado = Boolean(p.entrega && p.entrega.realizado);
-        const voucherEntrega = (p.entrega && p.entrega.voucher) || '';
-        const safeName = (p.nombre || '').replace(/'/g, '');
-        const isExempt = getExemptPeriodoId(p) === state.selectedPeriodo;
-
-        const tr = document.createElement('tr');
-        tr.className = isExempt ? 'bg-indigo-50/40' : 'hover:bg-slate-50';
-        tr.innerHTML = `
-          <td class="py-3 px-4">
-            <div class="font-semibold text-slate-800">${p.nombre}</div>
-            <div class="text-xs text-slate-500">Cobra: ${p.assignedDay} de ${MONTHS_ES[p.birthMonth - 1]} 2027</div>
-          </td>
-          <td class="py-3 px-4 text-center">
-            ${isExempt
-              ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800" title="No paga porque cobra la siguiente quincena"><i class="fa-solid fa-gift mr-1"></i>Exento (cobra sig.)</span>`
-              : `<button type="button" onclick="togglePago('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
-                  ${pagoInfo.pagado ? '<i class="fa-solid fa-check mr-1"></i>Pagado' : '<i class="fa-regular fa-clock mr-1"></i>Pendiente'}
-                </button>`
-            }
-          </td>
-          <td class="py-3 px-4 text-center">
-            ${isExempt
-              ? `<span class="text-xs text-indigo-600 font-medium">No aplica</span>`
-              : `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
-                  ${pagoInfo.voucher
-                    ? `<button type="button" onclick="openVoucher('Voucher Abono - ${safeName} (${periodoObj.label})', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
-                    : ''
-                  }
-                  <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
-                    <i class="fa-solid fa-upload"></i> ${pagoInfo.voucher ? 'Cambiar' : 'Subir'}
-                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
-                  </label>
-                </div>`
-            }
-          </td>
-          <td class="py-3 px-4 text-center">
-            <button type="button" onclick="togglePago('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
-              ${pagoInfo.pagado ? '<i class="fa-solid fa-check mr-1"></i>Pagado' : '<i class="fa-regular fa-clock mr-1"></i>Pendiente'}
-            </button>
-          </td>
-          <td class="py-3 px-4 text-center">
-            <div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
-              ${pagoInfo.voucher
-                ? `<button type="button" onclick="openVoucher('Voucher Abono - ${safeName} (${periodoObj.label})', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
-                : ''
-              }
-              <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
-                <i class="fa-solid fa-upload"></i> ${pagoInfo.voucher ? 'Cambiar' : 'Subir'}
-                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
-              </label>
-            </div>
-          </td>
-          <td class="py-3 px-4 text-center">
-            <button type="button" onclick="toggleEntrega('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${entregado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-              ${entregado ? '<i class="fa-solid fa-check-double mr-1"></i>Entregada' : 'Pendiente'}
-            </button>
-          </td>
-          <td class="py-3 px-4 text-center">
-            <div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
-              ${voucherEntrega
-                ? `<button type="button" onclick="openVoucher('Voucher Entrega - ${safeName}', '${voucherEntrega}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
-                : ''
-              }
-              <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
-                <i class="fa-solid fa-upload"></i> ${voucherEntrega ? 'Cambiar' : 'Subir'}
-                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadEntregaVoucher('${p.id}', this)" />
-              </label>
-            </div>
           </td>
         `;
         tbody.appendChild(tr);
