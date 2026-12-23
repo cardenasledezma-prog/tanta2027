@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tanda VIP 2027</title>
+  <title>Control de Tanda 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -246,13 +246,13 @@
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mis Abonos Pagados</p>
-            <p id="portalPaidCount" class="text-2xl font-extrabold text-emerald-600 mt-1">0 / 24</p>
+            <p id="portalPaidCount" class="text-2xl font-extrabold text-emerald-600 mt-1">0 / 23</p>
             <p class="text-xs text-slate-500 mt-0.5">Abono actual: <span id="portalAbonoUnit">$1,000</span></p>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Acumulado a Entregar</p>
             <p id="portalAccumulated" class="text-2xl font-extrabold text-navy-900 mt-1">$0</p>
-            <p class="text-xs text-slate-500 mt-0.5">Total meta: <span id="portalTotalMeta">$24,000</span></p>
+            <p class="text-xs text-slate-500 mt-0.5">Total meta: <span id="portalTotalMeta">$23,000</span></p>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Estado de mi Entrega</p>
@@ -260,9 +260,46 @@
           </div>
         </div>
 
+        <!-- Tarjeta de Datos Bancarios para Depósito (BanCoppel) -->
+        <div class="rounded-2xl shadow-md overflow-hidden border border-[#003087]/20" style="background: linear-gradient(135deg, #003087 0%, #002366 100%);">
+          <div class="p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 text-white">
+            <div class="space-y-3 flex-1">
+              <!-- Logo BanCoppel (inline SVG) -->
+              <div class="inline-flex items-center gap-2.5 bg-white/10 px-3.5 py-2 rounded-xl border border-white/15">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 38" class="h-6 w-auto" aria-label="BanCoppel">
+                  <circle cx="14" cy="19" r="10" fill="#FDE014" />
+                  <circle cx="32" cy="19" r="6.5" fill="#FDE014" />
+                  <circle cx="45" cy="19" r="4.5" fill="#FDE014" />
+                  <text x="58" y="27" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#FFFFFF" letter-spacing="-0.5">BanCoppel</text>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-yellow-300 font-bold">Datos para Realizar tus Depósitos</p>
+                <p class="text-sm sm:text-base font-semibold text-white mt-0.5">Titular: <span class="font-extrabold">Jenny Lucas Cruz</span></p>
+                <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                  <span id="bancoppelCardNumber" class="font-mono text-lg sm:text-xl font-extrabold tracking-widest text-yellow-300">4169 1606 3644 5141</span>
+                  <button type="button" onclick="copyBanCoppel()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-regular fa-copy"></i> Copiar
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="md:max-w-sm bg-white/10 border border-yellow-300/40 rounded-xl p-4 text-xs sm:text-sm leading-relaxed">
+              <p class="font-bold text-yellow-300 flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-circle-info"></i> Importante: Concepto de Depósito
+              </p>
+              <p class="text-slate-100">
+                Cuando hagas tu depósito, en el apartado <strong>Concepto</strong> debes poner:
+                <span class="font-bold text-yellow-300">Donación Cumpleaños 1era enero</span>,
+                en la siguiente <span class="font-bold text-yellow-300">Donación Cumpleaños 2da enero</span> y así sucesivamente cada mes.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-200">
-            <h3 class="text-base font-bold text-navy-900">Mi Historial de Pagos (24 Periodos 2027)</h3>
+            <h3 class="text-base font-bold text-navy-900">Mi Historial de Pagos (23 Abonos 2027)</h3>
             <p class="text-xs text-slate-500">Por privacidad, únicamente se muestra tu propio historial de abonos y vouchers.</p>
           </div>
           <div class="overflow-x-auto">
@@ -1717,58 +1754,33 @@
     // Confirm Waitlist
     document.getElementById('confirmWaitlistBtn').addEventListener('click', async () => {
       if (!state.pendingWaitlistData) return;
-      await saveWaitlistEntry(state.pendingWaitlistData);
-      const name = state.pendingWaitlistData.nombre;
+      const entry = {
+        ...state.pendingWaitlistData,
+        ineFoto: state.pendingWaitlistData.ineFoto || state.pendingIneBase64 || ''
+      };
+      await saveWaitlistEntry(entry);
+      const name = entry.nombre;
       state.pendingWaitlistData = null;
+      state.pendingIneBase64 = '';
+      if (document.getElementById('inePreviewContainer')) {
+        document.getElementById('inePreviewContainer').classList.add('hidden');
+      }
       window.closeModal('waitlistModal');
       document.getElementById('registerForm').reset();
       monthStatusBanner.classList.add('hidden');
-      showToast(`${name} fue agregado a la lista de espera. El administrador se pondrá en contacto.`, 'info');
+      showToast(`${name} fue agregado a la lista de espera con su INE guardada.`, 'info');
       backToWelcome();
     });
 
-    // Config save (Solo Administrador)
-    document.getElementById('saveConfigBtn').addEventListener('click', async () => {
-      if (!state.isAdmin) {
-        showToast('Acceso denegado: solo el administrador puede definir el monto del abono.', 'error');
-        return;
-      }
-      const val = Number(document.getElementById('configMontoInput').value);
-      if (!val || val < 100) {
-        showToast('Ingresa un monto válido (mínimo $100).', 'error');
-        return;
-      }
-      await saveConfig(val);
-      showToast(`Monto por abono actualizado a ${formatMXN(val)}.`, 'success');
-    });
-
-    // Export JSON
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const dataStr = JSON.stringify({
-        montoAbono: state.montoAbono,
-        participants: state.participants,
-        waitlist: state.waitlist,
-        exportedAt: new Date().toISOString()
-      }, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `respaldo_tanda_2027.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Respaldo JSON descargado.', 'success');
-    });
-
-    // Toggle Pago (Admin)
-    window.togglePago = async (participantId) => {
-      if (!state.isAdmin) return;
-      const p = state.participants.find(x => x.id === participantId);
-      if (!p) return;
-      const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
-      const updated = { ...curr, pagado: !curr.pagado, fechaPago: new Date().toISOString() };
-      await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
-      showToast(`Abono ${updated.pagado ? 'marcado como PAGADO' : 'marcado como PENDIENTE'} para ${p.nombre}.`, 'success');
+    // Copiar número de tarjeta BanCoppel
+    window.copyBanCoppel = () => {
+      const temp = document.createElement('input');
+      temp.value = '4169160636445141';
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Número de tarjeta BanCoppel copiado: 4169 1606 3644 5141', 'success');
     };
 
     // Upload Abono Voucher (Usuario desde Mi Portal)
@@ -1900,12 +1912,94 @@
           <td class="py-3 px-4 font-semibold text-navy-900">${MONTHS_ES[member.birthMonth - 1]}</td>
           <td class="py-3 px-4 font-medium text-slate-800">${member.nombre}</td>
           <td class="py-3 px-4 text-slate-600">${member.assignedDay} de ${MONTHS_ES[member.birthMonth - 1]} 2027</td>
-          <td class="py-3 px-4 text-center font-semibold text-emerald-700">${paidCount} / 24</td>
+          <td class="py-3 px-4 text-center font-semibold text-emerald-700">${paidCount} / 23</td>
           <td class="py-3 px-4 text-right font-bold text-navy-900">${formatMXN(acumulado)}</td>
           <td class="py-3 px-4 text-center">
             <span class="px-2.5 py-1 rounded-full text-xs font-bold ${entregado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
               ${entregado ? 'Entregado' : 'Pendiente'}
             </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPagos() {
+      const tbody = document.getElementById('pagosTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const sorted = [];
+      for (let m = 1; m <= 12; m++) {
+        getMonthSlots(m).forEach(member => sorted.push(member));
+      }
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Sin participantes registrados.</td></tr>`;
+        return;
+      }
+
+      const periodoObj = PERIODOS.find(x => x.id === state.selectedPeriodo) || PERIODOS[0];
+
+      sorted.forEach(p => {
+        const pagoInfo = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
+        const entregado = Boolean(p.entrega && p.entrega.realizado);
+        const voucherEntrega = (p.entrega && p.entrega.voucher) || '';
+        const safeName = (p.nombre || '').replace(/'/g, '');
+        const isExempt = getExemptPeriodoId(p) === state.selectedPeriodo;
+
+        const tr = document.createElement('tr');
+        tr.className = isExempt ? 'bg-indigo-50/40' : 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-800">${p.nombre}</div>
+            <div class="text-xs text-slate-500">Cobra: ${p.assignedDay} de ${MONTHS_ES[p.birthMonth - 1]} 2027</div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800" title="No paga porque cobra la siguiente quincena"><i class="fa-solid fa-gift mr-1"></i>Exento (cobra sig.)</span>`
+              : `<button type="button" onclick="togglePago('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+                  ${pagoInfo.pagado ? '<i class="fa-solid fa-check mr-1"></i>Pagado' : '<i class="fa-regular fa-clock mr-1"></i>Pendiente'}
+                </button>`
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<span class="text-xs text-indigo-600 font-medium">No aplica</span>`
+              : `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                  ${pagoInfo.voucher
+                    ? `<button type="button" onclick="openVoucher('Voucher Abono - ${safeName} (${periodoObj.label})', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                    : ''
+                  }
+                  <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-solid fa-upload"></i> ${pagoInfo.voucher ? 'Cambiar' : 'Subir'}
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
+                  </label>
+                </div>`
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<button type="button" onclick="toggleEntrega('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${entregado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                  ${entregado ? '<i class="fa-solid fa-check-double mr-1"></i>Entregada' : 'Pendiente'}
+                </button>`
+              : `<span class="text-xs text-slate-400">Solo exento</span>`
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                  ${voucherEntrega
+                    ? `<button type="button" onclick="openVoucher('Voucher Entrega - ${safeName}', '${voucherEntrega}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                    : ''
+                  }
+                  <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-solid fa-upload"></i> ${voucherEntrega ? 'Cambiar' : 'Subir'}
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadEntregaVoucher('${p.id}', this)" />
+                  </label>
+                </div>`
+              : `<span class="text-xs text-slate-400">No aplica</span>`
+            }
           </td>
         `;
         tbody.appendChild(tr);
@@ -2059,6 +2153,7 @@
           waitTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">No hay personas en lista de espera.</td></tr>`;
         } else {
           state.waitlist.forEach(w => {
+            const safeWName = (w.nombre || '').replace(/'/g, '');
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50';
             tr.innerHTML = `
@@ -2068,6 +2163,10 @@
               <td class="py-3 px-4 text-xs text-slate-600">${w.banco || '-'} • <span class="font-mono">${w.cuenta || '-'}</span></td>
               <td class="py-3 px-4 text-center">
                 <div class="inline-flex items-center gap-1.5">
+                  ${w.ineFoto
+                    ? `<button type="button" onclick="openVoucher('INE (Lista de Espera) - ${safeWName}', '${w.ineFoto}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver INE"><i class="fa-solid fa-id-card"></i></button>`
+                    : ''
+                  }
                   <button type="button" onclick="promoteWaitlist('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer">Promover</button>
                   <button type="button" onclick="deleteWaitlistById('${w.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                 </div>
@@ -2093,10 +2192,10 @@
       document.getElementById('portalMonthLabel').textContent = `Mes asignado: ${MONTHS_ES[user.birthMonth - 1]}`;
 
       const paidCount = countPaid(user);
-      document.getElementById('portalPaidCount').textContent = `${paidCount} / 24`;
+      document.getElementById('portalPaidCount').textContent = `${paidCount} / 23`;
       document.getElementById('portalAbonoUnit').textContent = formatMXN(state.montoAbono);
       document.getElementById('portalAccumulated').textContent = formatMXN(paidCount * state.montoAbono);
-      document.getElementById('portalTotalMeta').textContent = formatMXN(24 * state.montoAbono);
+      document.getElementById('portalTotalMeta').textContent = formatMXN(23 * state.montoAbono);
 
       const entregado = Boolean(user.entrega && user.entrega.realizado);
       document.getElementById('portalDeliveryStatus').innerHTML = `
@@ -2176,7 +2275,7 @@
           tr.innerHTML = `
             <td class="sticky left-0 z-10 ${isMe ? 'bg-emerald-50' : 'bg-white'} border-r border-slate-200 font-medium text-slate-800">${p.nombre}</td>
             <td class="text-center text-slate-600">${MONTHS_ES[p.birthMonth - 1].slice(0, 3)} • ${turnoLabel}</td>
-            <td class="text-center font-bold text-emerald-700">${pCount}/24</td>
+            <td class="text-center font-bold text-emerald-700">${pCount}/23</td>
             ${PERIODOS.map(per => {
               if (per.id === exemptId) {
                 return `<td class="text-center font-bold text-indigo-600" title="Exento (cobra la siguiente quincena)">E</td>`;
