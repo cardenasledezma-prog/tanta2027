@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tanda Cumpleaños 2027</title>
+  <title>Control de Tanda 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -79,13 +79,13 @@
       </div>
       <h1 class="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">Control de Tanda 2027</h1>
       <p class="text-sm sm:text-base text-slate-600 font-medium mt-2">
-        24 Participantes • 2 por mes • Primer abono: 1 de enero 2027
+        24 Participantes • 2 por mes • Abonos: días 13 y 28 de cada mes
       </p>
 
       <div class="mt-6 grid grid-cols-3 gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl p-3">
         <div>
           <i class="fa-solid fa-calendar-check text-emerald-600 text-base mb-1 block"></i>
-          <span class="font-semibold text-navy-900">15 y Último</span><br/>Días de cobro
+          <span class="font-semibold text-navy-900">13 y 28</span><br/>Días de abono y cobro
         </div>
         <div>
           <i class="fa-solid fa-users text-navy-900 text-base mb-1 block"></i>
@@ -134,7 +134,7 @@
         </div>
         <div>
           <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Control de Tanda 2027</h1>
-          <p class="text-xs text-slate-300">24 Participantes • 2 por mes • Primer abono: 1 de enero 2027</p>
+          <p class="text-xs text-slate-300">24 Participantes • 2 por mes • Abonos: días 13 y 28 de cada mes</p>
         </div>
       </div>
 
@@ -727,10 +727,10 @@
           <p class="font-bold text-navy-900">TÉRMINOS, PLAZOS Y COMPROMISO — TANDA 2027</p>
           <p id="compromisoTextoDinamico"></p>
           <ul class="list-disc pl-5 space-y-1">
-            <li><strong>Primer abono:</strong> 1 de enero de 2027.</li>
-            <li><strong>Periodicidad:</strong> 24 abonos quincenales (días <strong>1</strong> y <strong>15</strong> de cada mes durante todo 2027).</li>
-            <li><strong>Tolerancia de pago:</strong> Los pagos se reciben los días <strong>1 y 15 de cada mes</strong>, empezando el <strong>1 de enero de 2027</strong>, debiendo enviar su comprobante (voucher) correspondiente.</li>
-            <li><strong>Fecha de cobro:</strong> Si tu cumpleaños es del 1 al 15 recibes tu pago el día 15 de tu mes; si es del 16 al fin de mes lo recibes el último día (en caso de empate, se asigna primero a quien se registró primero).</li>
+            <li><strong>Días de abono:</strong> 24 abonos quincenales los días <strong>13</strong> y <strong>28</strong> de cada mes durante todo 2027.</li>
+            <li><strong>Regla de entrega:</strong> Con el abono del día <strong>13</strong> se paga a quien le toca el día <strong>28</strong>; con el abono del día <strong>28</strong> se paga a quien le toca el día <strong>13</strong> del mes siguiente.</li>
+            <li><strong>Exención de quincena anterior:</strong> A quien le toca cobrar en la siguiente fecha <strong>no paga el abono anterior</strong> (por ejemplo: si cobras el 13 de junio, el abono del 28 de mayo no se paga).</li>
+            <li><strong>Fecha de cobro:</strong> Si tu cumpleaños es del 1 al 15 recibes tu pago el día 13 de tu mes; si es del 16 al fin de mes lo recibes el día 28 (en caso de empate, se asigna primero a quien se registró primero).</li>
             <li><strong>Compromiso:</strong> Me comprometo formalmente a cumplir en tiempo y forma con los plazos y pagos establecidos hasta concluir los 24 periodos, evitando retrasos o morosidad que afecten a los demás integrantes.</li>
           </ul>
         </div>
@@ -905,8 +905,20 @@
     const DAYS_IN_MONTH_2027 = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     const PERIODOS = [];
     for (let m = 0; m < 12; m++) {
-      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-01`, label: `1 de ${MONTHS_ES[m]} 2027` });
-      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-15`, label: `15 de ${MONTHS_ES[m]} 2027` });
+      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-13`, label: `13 de ${MONTHS_ES[m]} 2027` });
+      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-28`, label: `28 de ${MONTHS_ES[m]} 2027` });
+    }
+
+    // Devuelve el índice (0..23) del periodo de abono en el que el participante está EXENTO (la quincena anterior a su cobro)
+    function getExemptPeriodoId(p) {
+      if (!p || !p.birthMonth) return null;
+      const slots = getMonthSlots(Number(p.birthMonth));
+      const slot = slots.find(s => s.id === p.id);
+      const assignedDay = slot ? slot.assignedDay : (Number(p.birthDay) <= 15 ? 13 : 28);
+      const payoutId = `2027-${String(p.birthMonth).padStart(2, '0')}-${assignedDay}`;
+      const payoutIdx = PERIODOS.findIndex(per => per.id === payoutId);
+      if (payoutIdx <= 0) return null;
+      return PERIODOS[payoutIdx - 1].id;
     }
 
     const state = {
@@ -1061,7 +1073,7 @@
           <p><strong>Usuario:</strong> <span class="font-mono">${p.usuario || '-'}</span> | <strong>Teléfono:</strong> ${p.telefono || '-'}</p>
           <p><strong>Correo:</strong> ${p.correo || '-'} | <strong>Mes Asignado:</strong> ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</p>
           <p class="pt-2 leading-relaxed">
-            Por medio de la presente me comprometo a realizar puntualmente los 24 abonos quincenales con tolerancia de pago los días <strong>1 y 15 de cada mes</strong>, empezando el <strong>1 de enero de 2027</strong>, hasta concluir la tanda sin incurrir en morosidad.
+            Por medio de la presente me comprometo a realizar puntualmente los 24 abonos quincenales los días <strong>13 y 28 de cada mes</strong> durante 2027. Con el abono del 13 se paga el 28 y con el abono del 28 se paga el 13 del mes siguiente; quien cobra en la siguiente fecha queda exento de pagar la quincena anterior.
           </p>
         </div>
         <div class="pt-6 border-t border-slate-200 text-center">
@@ -1436,15 +1448,15 @@
     }
 
     // Helper: Assign slots for a given month (1..12)
+    // Helper: Assign slots for a given month (1..12) -> días 13 y 28
     function getMonthSlots(monthIndex1Based) {
       const members = state.participants
         .filter(p => Number(p.birthMonth) === monthIndex1Based)
         .sort((a, b) => a.createdAt - b.createdAt);
 
-      const lastDay = DAYS_IN_MONTH_2027[monthIndex1Based - 1];
       if (members.length === 0) return [];
       if (members.length === 1) {
-        const day = Number(members[0].birthDay) <= 15 ? 15 : lastDay;
+        const day = Number(members[0].birthDay) <= 15 ? 13 : 28;
         return [{ ...members[0], assignedDay: day }];
       }
 
@@ -1454,13 +1466,13 @@
       const r2 = Number(m2.birthDay) <= 15 ? 1 : 2;
       if (r1 !== r2) {
         return [
-          { ...m1, assignedDay: r1 === 1 ? 15 : lastDay },
-          { ...m2, assignedDay: r2 === 1 ? 15 : lastDay }
+          { ...m1, assignedDay: r1 === 1 ? 13 : 28 },
+          { ...m2, assignedDay: r2 === 1 ? 13 : 28 }
         ].sort((a, b) => a.assignedDay - b.assignedDay);
       }
       return [
-        { ...m1, assignedDay: 15 },
-        { ...m2, assignedDay: lastDay }
+        { ...m1, assignedDay: 13 },
+        { ...m2, assignedDay: 28 }
       ];
     }
 
@@ -1689,8 +1701,7 @@
           title.textContent = `${MONTHS_ES[month - 1]} está lleno (2/2)`;
           desc.textContent = 'Al enviar el formulario podrás elegir anotarte en la Lista de Espera.';
         } else {
-          const lastDay = DAYS_IN_MONTH_2027[month - 1];
-          const estDay = day <= 15 ? 15 : lastDay;
+          const estDay = day <= 15 ? 13 : 28;
           monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-emerald-50 border-emerald-300 text-emerald-900';
           icon.className = 'fa-solid fa-circle-check text-emerald-600 mt-0.5 text-lg';
           title.textContent = `Cupo disponible en ${MONTHS_ES[month - 1]} (${count}/2)`;
@@ -1919,13 +1930,37 @@
         const entregado = Boolean(p.entrega && p.entrega.realizado);
         const voucherEntrega = (p.entrega && p.entrega.voucher) || '';
         const safeName = (p.nombre || '').replace(/'/g, '');
+        const isExempt = getExemptPeriodoId(p) === state.selectedPeriodo;
 
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50';
+        tr.className = isExempt ? 'bg-indigo-50/40' : 'hover:bg-slate-50';
         tr.innerHTML = `
           <td class="py-3 px-4">
             <div class="font-semibold text-slate-800">${p.nombre}</div>
             <div class="text-xs text-slate-500">Cobra: ${p.assignedDay} de ${MONTHS_ES[p.birthMonth - 1]} 2027</div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800" title="No paga porque cobra la siguiente quincena"><i class="fa-solid fa-gift mr-1"></i>Exento (cobra sig.)</span>`
+              : `<button type="button" onclick="togglePago('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+                  ${pagoInfo.pagado ? '<i class="fa-solid fa-check mr-1"></i>Pagado' : '<i class="fa-regular fa-clock mr-1"></i>Pendiente'}
+                </button>`
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<span class="text-xs text-indigo-600 font-medium">No aplica</span>`
+              : `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                  ${pagoInfo.voucher
+                    ? `<button type="button" onclick="openVoucher('Voucher Abono - ${safeName} (${periodoObj.label})', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                    : ''
+                  }
+                  <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-solid fa-upload"></i> ${pagoInfo.voucher ? 'Cambiar' : 'Subir'}
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
+                  </label>
+                </div>`
+            }
           </td>
           <td class="py-3 px-4 text-center">
             <button type="button" onclick="togglePago('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
@@ -2070,11 +2105,15 @@
       const tbody = document.getElementById('portalPaymentsBody');
       if (tbody) {
         tbody.innerHTML = '';
+        const exemptId = getExemptPeriodoId(user);
         PERIODOS.forEach((per, idx) => {
           const info = (user.pagos && user.pagos[per.id]) || { pagado: false, voucher: '' };
           const hasVoucher = Boolean(info.voucher);
+          const isExempt = per.id === exemptId;
           let estadoBadge = '';
-          if (info.pagado) {
+          if (isExempt) {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-gift mr-1"></i>Exento (cobras sig.)</span>`;
+          } else if (info.pagado) {
             estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check mr-1"></i>Pagado</span>`;
           } else if (hasVoucher) {
             estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800"><i class="fa-solid fa-hourglass-half mr-1"></i>En revisión</span>`;
@@ -2083,22 +2122,25 @@
           }
 
           const tr = document.createElement('tr');
-          tr.className = 'hover:bg-slate-50';
+          tr.className = isExempt ? 'bg-indigo-50/40' : 'hover:bg-slate-50';
           tr.innerHTML = `
             <td class="py-3 px-4 text-xs font-semibold text-slate-500">${idx + 1}</td>
             <td class="py-3 px-4 font-medium text-slate-800">${per.label}</td>
             <td class="py-3 px-4 text-center">${estadoBadge}</td>
             <td class="py-3 px-4 text-center">
-              <div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
-                ${hasVoucher
-                  ? `<button type="button" onclick="openVoucher('Mi Voucher - ${per.label}', '${info.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
-                  : ''
-                }
-                <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
-                  <i class="fa-solid fa-upload"></i> ${hasVoucher ? 'Cambiar' : 'Subir Voucher'}
-                  <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadUserVoucher('${per.id}', this)" />
-                </label>
-              </div>
+              ${isExempt
+                ? `<span class="text-xs text-indigo-600 font-medium">No pagas este abono</span>`
+                : `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                    ${hasVoucher
+                      ? `<button type="button" onclick="openVoucher('Mi Voucher - ${per.label}', '${info.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                      : ''
+                    }
+                    <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                      <i class="fa-solid fa-upload"></i> ${hasVoucher ? 'Cambiar' : 'Subir Voucher'}
+                      <input type="file" accept="image/*" capture="environment" class="hidden" onchange="uploadUserVoucher('${per.id}', this)" />
+                    </label>
+                  </div>`
+              }
             </td>
           `;
           tbody.appendChild(tr);
@@ -2123,7 +2165,8 @@
         allSorted.forEach((p, idx) => {
           const isMe = p.id === user.id;
           const pCount = countPaid(p);
-          const turnoLabel = p.assignedDay === 15 ? '1er pago (15)' : '2do pago (Fin)';
+          const turnoLabel = p.assignedDay === 13 ? '1er pago (13)' : '2do pago (28)';
+          const exemptId = getExemptPeriodoId(p);
           const tr = document.createElement('tr');
           tr.className = isMe ? 'bg-emerald-50/60 font-semibold' : 'hover:bg-slate-50';
           tr.innerHTML = `
@@ -2131,6 +2174,9 @@
             <td class="text-center text-slate-600">${MONTHS_ES[p.birthMonth - 1].slice(0, 3)} • ${turnoLabel}</td>
             <td class="text-center font-bold text-emerald-700">${pCount}/24</td>
             ${PERIODOS.map(per => {
+              if (per.id === exemptId) {
+                return `<td class="text-center font-bold text-indigo-600" title="Exento (cobra la siguiente quincena)">E</td>`;
+              }
               const paid = Boolean(p.pagos && p.pagos[per.id] && p.pagos[per.id].pagado);
               return `<td class="text-center font-bold ${paid ? 'text-emerald-600' : 'text-slate-300'}">${paid ? '✓' : '•'}</td>`;
             }).join('')}
