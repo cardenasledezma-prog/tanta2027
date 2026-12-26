@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tanda 2027</title>
+  <title>La Tanda 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -242,9 +242,9 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mi Fecha de Cobro</p>
-            <p id="portalPayDate" class="text-lg font-extrabold text-navy-900 mt-1">-</p>
-            <p id="portalMonthLabel" class="text-xs text-slate-500 mt-0.5">-</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Acumulado Siguiente Pago</p>
+            <p id="portalAccumulated" class="text-2xl font-extrabold text-navy-900 mt-1">$0</p>
+            <p id="portalAccumulatedSub" class="text-xs text-slate-500 mt-0.5">Total meta: <span id="portalTotalMeta">$23,000</span></p>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mis Abonos Pagados</p>
@@ -2189,8 +2189,33 @@
       const paidCount = countPaid(user);
       document.getElementById('portalPaidCount').textContent = `${paidCount} / 23`;
       document.getElementById('portalAbonoUnit').textContent = formatMXN(state.montoAbono);
-      document.getElementById('portalAccumulated').textContent = formatMXN(paidCount * state.montoAbono);
-      document.getElementById('portalTotalMeta').textContent = formatMXN(23 * state.montoAbono);
+
+      // Calcular el acumulado depositado para el siguiente pago (próxima persona que le corresponde cobrar)
+      const allOrdered = [];
+      for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(s => allOrdered.push(s));
+      const nextReceiver = allOrdered.find(p => !(p.entrega && p.entrega.realizado)) || null;
+      const targetPeriodoId = nextReceiver ? getExemptPeriodoId(nextReceiver) : null;
+      let totalDepositadoPeriodo = 0;
+      let pagadosPeriodo = 0;
+      if (targetPeriodoId) {
+        allOrdered.forEach(p => {
+          if (getExemptPeriodoId(p) === targetPeriodoId) return;
+          if (p.pagos && p.pagos[targetPeriodoId] && p.pagos[targetPeriodoId].pagado) {
+            pagadosPeriodo++;
+            totalDepositadoPeriodo += state.montoAbono;
+          }
+        });
+      }
+      const metaPeriodo = Math.max(0, allOrdered.length - 1) * state.montoAbono;
+      document.getElementById('portalAccumulated').textContent = formatMXN(totalDepositadoPeriodo);
+      const subEl = document.getElementById('portalAccumulatedSub');
+      if (subEl) {
+        if (nextReceiver) {
+          subEl.innerHTML = `${pagadosPeriodo}/${Math.max(0, allOrdered.length - 1)} pagados • Meta: <span class="font-semibold text-navy-900">${formatMXN(metaPeriodo)}</span><br/><span class="text-[11px] text-emerald-700 font-semibold">Próximo: ${nextReceiver.assignedDay} ${MONTHS_ES[nextReceiver.birthMonth - 1]}</span>`;
+        } else {
+          subEl.textContent = 'Todas las entregas completadas';
+        }
+      }
 
       const entregado = Boolean(user.entrega && user.entrega.realizado);
       document.getElementById('portalDeliveryStatus').innerHTML = `
