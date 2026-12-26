@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema Tanda 2027</title>
+  <title>Tanda 2027</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -738,11 +738,16 @@
   <!-- Modal: Voucher Preview -->
   <div id="voucherModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden fade-in">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-        <h3 id="voucherModalTitle" class="text-sm font-bold text-navy-900">Voucher</h3>
-        <button type="button" onclick="closeModal('voucherModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <h3 id="voucherModalTitle" class="text-sm font-bold text-navy-900 truncate">Voucher</h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btnDownloadOriginal" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition cursor-pointer inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i> Descargar Original
+          </button>
+          <button type="button" onclick="closeModal('voucherModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
       </div>
       <div class="p-4 bg-slate-100 flex items-center justify-center">
         <img id="voucherModalImg" src="" alt="Voucher" class="max-h-[70vh] rounded-xl shadow object-contain" />
@@ -1141,23 +1146,46 @@
       const fechaFirma = p.compromisoFecha ? new Date(p.compromisoFecha).toLocaleString('es-MX') : 'No registrada';
       document.getElementById('printableCompromisoArea').innerHTML = `
         <div class="text-center border-b border-slate-200 pb-3">
-          <h4 class="text-lg font-extrabold text-navy-900">CARTA COMPROMISO — TANDA 2027</h4>
-          <p class="text-xs text-slate-500">Registro privado del Administrador</p>
+          <h4 class="text-lg font-extrabold text-navy-900 uppercase">Carta Compromiso — Tanda 2027</h4>
+          <p class="text-xs text-slate-500">Comprobante de aceptación de términos, plazos y pagos</p>
         </div>
-        <div class="space-y-2 text-xs sm:text-sm">
-          <p><strong>Participante:</strong> ${p.nombre}</p>
-          <p><strong>Usuario:</strong> <span class="font-mono">${p.usuario || '-'}</span> | <strong>Teléfono:</strong> ${p.telefono || '-'}</p>
-          <p><strong>Correo:</strong> ${p.correo || '-'} | <strong>Mes Asignado:</strong> ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</p>
-          <p class="pt-2 leading-relaxed">
-            Por medio de la presente me comprometo a realizar puntualmente los 24 abonos quincenales los días <strong>13 y 28 de cada mes</strong> durante 2027. Con el abono del 13 se paga el 28 y con el abono del 28 se paga el 13 del mes siguiente; quien cobra en la siguiente fecha queda exento de pagar la quincena anterior.
-          </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><span class="font-bold text-navy-900">Participante:</span> ${p.nombre || '-'}</div>
+          <div><span class="font-bold text-navy-900">Usuario:</span> ${p.usuario || '-'}</div>
+          <div><span class="font-bold text-navy-900">Teléfono:</span> ${p.telefono || '-'}</div>
+          <div><span class="font-bold text-navy-900">Correo:</span> ${p.correo || '-'}</div>
+          <div><span class="font-bold text-navy-900">Mes asignado:</span> ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</div>
+          <div><span class="font-bold text-navy-900">Fecha de firma:</span> ${fechaFirma}</div>
         </div>
-        <div class="pt-6 border-t border-slate-200 text-center">
-          <p class="text-lg font-bold text-navy-900 italic">${p.compromisoFirma || p.nombre}</p>
-          <p class="text-[11px] text-slate-500 mt-1">Firma digital registrada el: ${fechaFirma}</p>
+        <div class="text-xs leading-relaxed text-slate-700 space-y-2">
+          <p>Por medio de la presente, me comprometo formalmente a cumplir en tiempo y forma con los <strong>23 abonos quincenales</strong> establecidos los días <strong>13 y 28 de cada mes</strong> (iniciando con el abono especial del <strong>1 de enero de 2027</strong> para la entrega del 13 de enero), quedando exento únicamente de la quincena anterior a la fecha en que me corresponde cobrar.</p>
+          <p>Asimismo, acepto que con el abono del día 13 se cubre la entrega del día 28 del mismo mes, y con el abono del día 28 se cubre la entrega del día 13 del mes siguiente.</p>
+        </div>
+        <div class="pt-6 text-center">
+          <p class="font-serif italic text-xl font-bold text-navy-900 border-b-2 border-navy-900 inline-block px-8 pb-1">${p.compromisoFirma || p.nombre || 'Sin firma registrada'}</p>
+          <p class="text-[11px] text-slate-500 mt-1">Firma de conformidad del participante</p>
         </div>
       `;
       document.getElementById('printCompromisoModal').classList.remove('hidden');
+    };
+
+    // Navegación entre pantalla de bienvenida y la aplicación principal
+    window.enterApp = (tabName = 'resumen') => {
+      const welcome = document.getElementById('welcomeScreen');
+      const appShell = document.getElementById('appShell');
+      if (welcome) welcome.classList.add('hidden');
+      if (appShell) appShell.classList.remove('hidden');
+      updateRoleUI();
+      window.switchTab(tabName);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.backToWelcome = () => {
+      const welcome = document.getElementById('welcomeScreen');
+      const appShell = document.getElementById('appShell');
+      if (appShell) appShell.classList.add('hidden');
+      if (welcome) welcome.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     // Botón Entrar al Sistema (Portada)
@@ -1577,7 +1605,7 @@
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', 0.72));
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -1587,40 +1615,53 @@
       });
     }
 
-    // Navigation between Welcome Screen and App Shell
-    function enterApp(tabName = 'resumen') {
-      document.getElementById('welcomeScreen').classList.add('hidden');
-      const appShell = document.getElementById('appShell');
-      appShell.classList.remove('hidden');
-      appShell.classList.add('flex');
-      updateRoleUI();
-      window.switchTab(tabName);
+    // Helper: leer archivo original en Base64 (sin comprimir) con límite de seguridad de 2 MB
+    function readRawFile(file, maxBytes = 2 * 1024 * 1024) {
+      return new Promise((resolve, reject) => {
+        if (file.size > maxBytes) {
+          reject(new Error('El archivo supera el límite de 2 MB.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => resolve({ dataUrl: e.target.result, name: file.name || 'comprobante', type: file.type || '' });
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
-    function backToWelcome() {
-      const appShell = document.getElementById('appShell');
-      appShell.classList.add('hidden');
-      appShell.classList.remove('flex');
-      document.getElementById('welcomeScreen').classList.remove('hidden');
+    // Helper: descargar un DataURL como archivo original
+    function triggerDownload(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename || 'comprobante';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     }
-
-    // Acceso Administrador desde la pantalla de bienvenida
-    document.getElementById('btnWelcomeAdmin').addEventListener('click', () => {
-      if (state.isAdmin) {
-        enterApp('admin');
-      } else {
-        document.getElementById('adminPasswordInput').value = '';
-        document.getElementById('adminLoginError').classList.add('hidden');
-        document.getElementById('adminLoginModal').classList.remove('hidden');
-        setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
-      }
-    });
 
     // Global modal helpers
     window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
-    window.openVoucher = (title, src) => {
+    let currentOriginalDownload = null;
+    const btnDownloadOriginal = document.getElementById('btnDownloadOriginal');
+    if (btnDownloadOriginal) {
+      btnDownloadOriginal.addEventListener('click', () => {
+        if (currentOriginalDownload && currentOriginalDownload.dataUrl) {
+          triggerDownload(currentOriginalDownload.dataUrl, currentOriginalDownload.name);
+        }
+      });
+    }
+    window.openVoucher = (title, src, originalDataUrl = '', originalName = '') => {
       document.getElementById('voucherModalTitle').textContent = title;
       document.getElementById('voucherModalImg').src = src;
+      if (btnDownloadOriginal) {
+        if (state.isAdmin && originalDataUrl) {
+          currentOriginalDownload = { dataUrl: originalDataUrl, name: originalName || `${title}.bin` };
+          btnDownloadOriginal.classList.remove('hidden');
+        } else {
+          currentOriginalDownload = null;
+          btnDownloadOriginal.classList.add('hidden');
+        }
+      }
       document.getElementById('voucherModal').classList.remove('hidden');
     };
 
@@ -1823,15 +1864,19 @@
     window.uploadUserVoucher = async (periodoId, input) => {
       if (!state.currentUserId || !input.files || !input.files[0]) return;
       try {
-        const base64 = await fileToBase64(input.files[0]);
+        const file = input.files[0];
+        const [base64, raw] = await Promise.all([
+          fileToBase64(file),
+          readRawFile(file)
+        ]);
         const p = state.participants.find(x => x.id === state.currentUserId);
         if (!p) return;
         const curr = (p.pagos && p.pagos[periodoId]) || { pagado: false, voucher: '' };
-        const updated = { ...curr, voucher: base64 };
+        const updated = { ...curr, voucher: base64, voucherOriginal: raw.dataUrl, voucherName: raw.name };
         await savePagoPeriodo(p.id, periodoId, updated);
         showToast('Voucher subido correctamente. Queda en revisión del Administrador.', 'success');
       } catch (e) {
-        showToast('Error al cargar el comprobante.', 'error');
+        showToast(e && e.message ? e.message : 'Error al cargar el comprobante.', 'error');
       } finally {
         input.value = '';
       }
@@ -1852,75 +1897,46 @@
     window.uploadAbonoVoucher = async (participantId, input) => {
       if (!state.isAdmin || !input.files || !input.files[0]) return;
       try {
-        const base64 = await fileToBase64(input.files[0]);
+        const file = input.files[0];
+        const [base64, raw] = await Promise.all([
+          fileToBase64(file),
+          readRawFile(file)
+        ]);
         const p = state.participants.find(x => x.id === participantId);
         if (!p) return;
         const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: true, voucher: '' };
-        const updated = { ...curr, pagado: true, voucher: base64 };
+        const updated = { ...curr, pagado: true, voucher: base64, voucherOriginal: raw.dataUrl, voucherName: raw.name };
         await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
-        showToast(`Voucher de abono comprimido y guardado para ${p.nombre}.`, 'success');
+        showToast(`Voucher de abono y archivo original guardados para ${p.nombre}.`, 'success');
       } catch (e) {
-        showToast('Error al cargar la imagen.', 'error');
+        showToast(e && e.message ? e.message : 'Error al cargar el archivo.', 'error');
+      } finally {
+        input.value = '';
       }
     };
-
-    // Toggle Entrega de Tanda
-    window.toggleEntrega = async (participantId) => {
-      if (!state.isAdmin) return;
-      const p = state.participants.find(x => x.id === participantId);
-      if (!p) return;
-      if (!p.entrega) p.entrega = { realizado: false, voucher: '' };
-      p.entrega.realizado = !p.entrega.realizado;
-      await saveParticipant(p);
-      showToast(`Entrega ${p.entrega.realizado ? 'marcada como REALIZADA' : 'pendiente'} para ${p.nombre}.`, 'success');
-    };
-
     // Upload Entrega Voucher
     window.uploadEntregaVoucher = async (participantId, input) => {
       if (!state.isAdmin || !input.files || !input.files[0]) return;
       try {
-        const base64 = await fileToBase64(input.files[0]);
+        const file = input.files[0];
+        const [base64, raw] = await Promise.all([
+          fileToBase64(file),
+          readRawFile(file)
+        ]);
         const p = state.participants.find(x => x.id === participantId);
         if (!p) return;
         if (!p.entrega) p.entrega = { realizado: true, voucher: '' };
         p.entrega.realizado = true;
         p.entrega.voucher = base64;
+        p.entrega.voucherOriginal = raw.dataUrl;
+        p.entrega.voucherName = raw.name;
         await saveParticipant(p);
-        showToast(`Voucher de entrega subido para ${p.nombre}.`, 'success');
+        showToast(`Voucher de entrega y archivo original subidos para ${p.nombre}.`, 'success');
       } catch (e) {
-        showToast('Error al cargar la imagen.', 'error');
-      }
-    };
-
-    // Delete Participant (Admin)
-    window.deleteParticipantById = async (id, name) => {
-      if (!state.isAdmin) return;
-      await removeParticipant(id);
-      showToast(`Participante ${name} eliminado.`, 'info');
-    };
-
-    // Upload / Replace INE Photo (Admin)
-    window.adminUploadIne = async (participantId, input) => {
-      if (!state.isAdmin || !input.files || !input.files[0]) return;
-      try {
-        const base64 = await fileToBase64(input.files[0]);
-        const p = state.participants.find(x => x.id === participantId);
-        if (!p) return;
-        p.ineFoto = base64;
-        await saveParticipant(p);
-        showToast(`Fotografía de INE actualizada para ${p.nombre}.`, 'success');
-      } catch (e) {
-        showToast('Error al cargar la imagen de la INE.', 'error');
+        showToast(e && e.message ? e.message : 'Error al cargar el archivo.', 'error');
       } finally {
         input.value = '';
       }
-    };
-
-    // Delete Waitlist (Admin)
-    window.deleteWaitlistById = async (id) => {
-      if (!state.isAdmin) return;
-      await removeWaitlistEntry(id);
-      showToast('Registro eliminado de la lista de espera.', 'info');
     };
 
     // RENDER FUNCTIONS
@@ -1951,27 +1967,50 @@
         return;
       }
 
-      rows.forEach(member => {
-        const paidCount = countPaid(member);
+      rows.forEach(p => {
+        const paidCount = countPaid(p);
         const acumulado = paidCount * state.montoAbono;
-        const entregado = member.entrega && member.entrega.realizado;
+        const entregado = Boolean(p.entrega && p.entrega.realizado);
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50';
         tr.innerHTML = `
-          <td class="py-3 px-4 font-semibold text-navy-900">${MONTHS_ES[member.birthMonth - 1]}</td>
-          <td class="py-3 px-4 font-medium text-slate-800">${member.nombre}</td>
-          <td class="py-3 px-4 text-slate-600">${member.assignedDay} de ${MONTHS_ES[member.birthMonth - 1]} 2027</td>
-          <td class="py-3 px-4 text-center font-semibold text-emerald-700">${paidCount} / 23</td>
+          <td class="py-3 px-4 font-semibold text-navy-900">${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</td>
+          <td class="py-3 px-4 font-medium text-slate-800">${p.nombre}</td>
+          <td class="py-3 px-4 text-slate-600">${p.assignedDay} de ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</td>
+          <td class="py-3 px-4 text-center font-bold text-emerald-700">${paidCount} / 23</td>
           <td class="py-3 px-4 text-right font-bold text-navy-900">${formatMXN(acumulado)}</td>
           <td class="py-3 px-4 text-center">
             <span class="px-2.5 py-1 rounded-full text-xs font-bold ${entregado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-              ${entregado ? 'Entregado' : 'Pendiente'}
+              ${entregado ? 'Entregada' : 'Pendiente'}
             </span>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
+
+    window.openVoucherByRef = (participantId, kind, periodoId) => {
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      if (kind === 'entrega') {
+        const ent = p.entrega || {};
+        window.openVoucher(
+          `Voucher Entrega - ${p.nombre}`,
+          ent.voucher || '',
+          ent.voucherOriginal || '',
+          ent.voucherName || ''
+        );
+      } else {
+        const per = PERIODOS.find(x => x.id === periodoId) || PERIODOS[0];
+        const info = (p.pagos && p.pagos[periodoId]) || {};
+        window.openVoucher(
+          `Voucher Abono - ${p.nombre} (${per.label})`,
+          info.voucher || '',
+          info.voucherOriginal || '',
+          info.voucherName || ''
+        );
+      }
+    };
 
     function renderPagos() {
       const tbody = document.getElementById('pagosTableBody');
@@ -2017,7 +2056,7 @@
               ? `<span class="text-xs text-indigo-600 font-medium">No aplica</span>`
               : `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
                   ${pagoInfo.voucher
-                    ? `<button type="button" onclick="openVoucher('Voucher Abono - ${safeName} (${periodoObj.label})', '${pagoInfo.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                    ? `<button type="button" onclick="openVoucherByRef('${p.id}', 'abono', '${state.selectedPeriodo}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
                     : ''
                   }
                   <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
@@ -2039,7 +2078,7 @@
             ${isExempt
               ? `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
                   ${voucherEntrega
-                    ? `<button type="button" onclick="openVoucher('Voucher Entrega - ${safeName}', '${voucherEntrega}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                    ? `<button type="button" onclick="openVoucherByRef('${p.id}', 'entrega', '')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
                     : ''
                   }
                   <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
