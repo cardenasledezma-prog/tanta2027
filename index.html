@@ -119,7 +119,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.4
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.6
       </p>
     </div>
   </div>
@@ -944,6 +944,7 @@
     const ADMIN_PASS = 'tanda2027';
     // Detectar qué tanda se está abriendo (por defecto 'tanda2027' para no perder los datos actuales)
     const URL_TANDA_ID = new URLSearchParams(window.location.search).get('tanda') || 'tanda2027';
+    const IS_USER_PREVIEW = new URLSearchParams(window.location.search).get('vista') === 'usuario';
     const DB_ROOT = URL_TANDA_ID === 'tanda2027' ? 'tanda2027' : `tandas/${URL_TANDA_ID}`;
     let currentAdminPass = ADMIN_PASS;
     let currentSuperAdminPass = 'charro';
@@ -1502,6 +1503,7 @@
 
       // 1. Usuario oculto maestro: admin / admin -> entra al selector de todas las tandas
       if (usuario === 'admin' && password === 'admin') {
+        sessionStorage.setItem('tanda_master_auth', '1');
         window.closeModal('userLoginModal');
         showToast('Acceso maestro concedido. Abriendo selector de tandas...', 'success');
         window.location.href = 'superadmin.html';
@@ -2238,7 +2240,10 @@
 
     function renderUserPortal() {
       if (!state.currentUserId) return;
-      const user = state.participants.find(x => x.id === state.currentUserId);
+      const isGhostPreview = state.currentUserId === '__admin_preview__';
+      const user = isGhostPreview
+        ? { id: '__admin_preview__', nombre: 'Vista Previa de Usuario (Admin)', usuario: 'admin (oculto)', birthMonth: 1, birthDay: 1, pagos: {}, entrega: { realizado: false } }
+        : state.participants.find(x => x.id === state.currentUserId);
       if (!user) return;
 
       const slots = getMonthSlots(Number(user.birthMonth));
@@ -2381,7 +2386,20 @@
     }
 
     // Boot
-    updateRoleUI();
+    if (sessionStorage.getItem('tanda_master_auth') === '1') {
+      if (IS_USER_PREVIEW) {
+        state.isAdmin = false;
+        state.currentUserId = '__admin_preview__';
+        updateRoleUI();
+        enterApp('resumen');
+      } else {
+        state.isAdmin = true;
+        updateRoleUI();
+        enterApp('admin');
+      }
+    } else {
+      updateRoleUI();
+    }
     renderAll();
     initFirebase();
   </script>
