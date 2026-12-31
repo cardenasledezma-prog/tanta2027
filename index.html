@@ -115,7 +115,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.9
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.0
       </p>
     </div>
   </div>
@@ -2020,6 +2020,60 @@
       } finally {
         input.value = '';
       }
+    };
+
+    // Subir o cambiar foto de INE desde el panel de Administrador
+    window.adminUploadIne = async (participantId, input) => {
+      if (!state.isAdmin || !input.files || !input.files[0]) return;
+      try {
+        const file = input.files[0];
+        const base64 = await fileToBase64(file);
+        const p = state.participants.find(x => x.id === participantId);
+        if (!p) return;
+        p.ineFoto = base64;
+        if (useCloud && db) {
+          await db.ref(`${DB_ROOT}/participantes/${participantId}/ineFoto`).set(base64);
+        } else {
+          renderAll();
+        }
+        showToast(`Foto de INE actualizada para ${p.nombre}.`, 'success');
+      } catch (e) {
+        showToast(e && e.message ? e.message : 'Error al actualizar la foto de INE.', 'error');
+      } finally {
+        input.value = '';
+      }
+    };
+
+    // Toggle Estado de Entrega (Admin)
+    window.toggleEntrega = async (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const ent = p.entrega || { realizado: false, voucher: '' };
+      ent.realizado = !ent.realizado;
+      p.entrega = ent;
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/participantes/${participantId}/entrega`).set(ent);
+      } else {
+        renderAll();
+      }
+      showToast(`Entrega de ${p.nombre} marcada como ${ent.realizado ? 'ENTREGADA' : 'PENDIENTE'}.`, 'success');
+    };
+
+    // Eliminar Participante (Admin)
+    window.deleteParticipantById = async (participantId, name) => {
+      if (!state.isAdmin) return;
+      if (!confirm(`¿Seguro que deseas eliminar a ${name || 'este participante'}?`)) return;
+      await removeParticipant(participantId);
+      showToast('Participante eliminado.', 'info');
+    };
+
+    // Eliminar de Lista de Espera (Admin)
+    window.deleteWaitlistById = async (waitlistId) => {
+      if (!state.isAdmin) return;
+      if (!confirm('¿Eliminar este registro de la lista de espera?')) return;
+      await removeWaitlistEntry(waitlistId);
+      showToast('Registro eliminado de la lista de espera.', 'info');
     };
 
     // RENDER FUNCTIONS
