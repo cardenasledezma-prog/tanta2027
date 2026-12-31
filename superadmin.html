@@ -34,7 +34,7 @@
       </form>
       <div class="mt-6 text-center">
         <p class="text-[11px] text-slate-400">
-          Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.6
+          Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.8
         </p>
       </div>
     </div>
@@ -57,7 +57,7 @@
           <button onclick="openChangeSuperPass()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
             <i class="fa-solid fa-key mr-1"></i> Cambiar Clave Master
           </button>
-          <button onclick="location.reload()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer">
+          <button onclick="logoutSuperAdmin()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer">
             <i class="fa-solid fa-right-from-bracket mr-1"></i> Salir
           </button>
         </div>
@@ -140,7 +140,7 @@
       </div>
     </main>
     <footer class="py-4 text-center text-[11px] text-slate-400">
-      Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.6
+      Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.8
     </footer>
   </div>
 
@@ -233,9 +233,14 @@
         dbPath: `tandas/${id}`,
         adminPass
       });
-      await db.ref(`tandas/${id}/config`).set({ abono: 1000, adminPass });
-      e.target.reset();
+      await db.ref(`tandas/${id}/config/adminPass`).set(adminPass);
+      document.getElementById('createTandaForm').reset();
     });
+
+    window.logoutSuperAdmin = () => {
+      sessionStorage.removeItem('tanda_master_auth');
+      location.href = 'index.html';
+    };
 
     window.openChangeSuperPass = () => {
       document.getElementById('newSuperPass').value = '';
