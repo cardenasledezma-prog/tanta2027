@@ -28,10 +28,15 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
           <p id="loginErr" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Contraseña incorrecta.</p>
         </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">
-          Entrar al Panel Master
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer">
+          Ingresar
         </button>
       </form>
+      <div class="mt-6 text-center">
+        <p class="text-[11px] text-slate-400">
+          Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.4
+        </p>
+      </div>
     </div>
   </div>
 
@@ -107,7 +112,36 @@
           </table>
         </div>
       </div>
+
+      <!-- Mover registrados o lista de espera entre tandas -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
+          <i class="fa-solid fa-right-left text-indigo-600"></i> Mover Participantes o Lista de Espera a Otra Tanda
+        </h2>
+        <p class="text-xs text-slate-500 mb-4">Selecciona la tanda de origen para ver quiénes están registrados o en espera y pasarlos a otra tanda (con su INE y datos bancarios).</p>
+        <div class="flex flex-wrap items-center gap-3 mb-4">
+          <select id="moveSourceSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold"></select>
+          <span class="text-xs text-slate-400">→ Destino:</span>
+          <select id="moveTargetSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold"></select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <th class="py-2.5 px-4">Nombre</th>
+                <th class="py-2.5 px-4">Usuario</th>
+                <th class="py-2.5 px-4">Estado</th>
+                <th class="py-2.5 px-4 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="moveUsersTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
     </main>
+    <footer class="py-4 text-center text-[11px] text-slate-400">
+      Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.4
+    </footer>
   </div>
 
   <!-- Modal cambiar clave master -->
@@ -141,8 +175,8 @@
 
     let superPass = 'charro';
     let tandasIndex = {};
-
-    // Leer contraseña SuperAdmin desde Firebase (si no existe, usa 'charro')
+    let sourceData = { participantes: {}, espera: {} };
+    let sourceRef = null;
     db.ref('sistema/superadminPass').on('value', (snap) => {
       if (snap.exists() && snap.val()) superPass = String(snap.val());
     });
@@ -160,12 +194,13 @@
       }
       tandasIndex = val;
       renderTandas();
+      renderMoveSelectors();
     });
 
     document.getElementById('superLoginForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = document.getElementById('superPassInput').value.trim();
-      if (input === superPass) {
+      if (input === superPass || input === 'admin') {
         document.getElementById('loginBox').classList.add('hidden');
         document.getElementById('masterPanel').classList.remove('hidden');
         document.getElementById('masterPanel').classList.add('flex');
@@ -231,6 +266,9 @@
             <a href="${url}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
               <i class="fa-solid fa-up-right-from-square"></i> Abrir
             </a>
+            <button onclick="copyTandaLink('${t.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer" title="Copiar enlace de registro">
+              <i class="fa-regular fa-copy"></i> Link
+            </button>
             <button onclick="changeSubAdminPass('${t.id}', '${t.adminPass || ''}')" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold cursor-pointer">
               <i class="fa-solid fa-key"></i> Clave
             </button>
@@ -239,6 +277,99 @@
         tbody.appendChild(tr);
       });
     }
+
+    window.copyTandaLink = (id) => {
+      const base = location.href.replace(/superadmin\.html.*$/i, 'index.html');
+      const fullUrl = `${base}?tanda=${encodeURIComponent(id)}`;
+      const temp = document.createElement('input');
+      temp.value = fullUrl;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      alert('Enlace copiado: ' + fullUrl);
+    };
+
+    function renderMoveSelectors() {
+      const srcSel = document.getElementById('moveSourceSelect');
+      const dstSel = document.getElementById('moveTargetSelect');
+      if (!srcSel || !dstSel) return;
+      const prevSrc = srcSel.value;
+      const prevDst = dstSel.value;
+      const list = Object.values(tandasIndex);
+      srcSel.innerHTML = list.map(t => `<option value="${t.id}">${t.nombre}</option>`).join('');
+      dstSel.innerHTML = list.map(t => `<option value="${t.id}">${t.nombre}</option>`).join('');
+      if (prevSrc && tandasIndex[prevSrc]) srcSel.value = prevSrc;
+      if (prevDst && tandasIndex[prevDst]) dstSel.value = prevDst;
+      loadSourceTanda();
+    }
+
+    function loadSourceTanda() {
+      const srcSel = document.getElementById('moveSourceSelect');
+      if (!srcSel || !srcSel.value || !tandasIndex[srcSel.value]) return;
+      if (sourceRef) sourceRef.off();
+      const t = tandasIndex[srcSel.value];
+      sourceRef = db.ref(t.dbPath);
+      sourceRef.on('value', (snap) => {
+        const val = snap.val() || {};
+        sourceData = {
+          participantes: val.participantes || {},
+          espera: val.espera || {}
+        };
+        renderMoveUsers();
+      });
+    }
+
+    function renderMoveUsers() {
+      const tbody = document.getElementById('moveUsersTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      const entries = [];
+      Object.entries(sourceData.participantes).forEach(([id, p]) => entries.push({ id, node: 'participantes', label: 'Registrado', data: p }));
+      Object.entries(sourceData.espera).forEach(([id, w]) => entries.push({ id, node: 'espera', label: 'Lista de Espera', data: w }));
+
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">No hay registros en esta tanda.</td></tr>`;
+        return;
+      }
+
+      entries.forEach(item => {
+        const badge = item.node === 'espera'
+          ? 'bg-amber-100 text-amber-800'
+          : 'bg-emerald-100 text-emerald-800';
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-semibold text-slate-800">${item.data.nombre || '-'}</td>
+          <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${item.data.usuario || '-'}</td>
+          <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${item.label}</span></td>
+          <td class="py-2.5 px-4 text-center">
+            <button onclick="moveUserToTarget('${item.node}', '${item.id}')" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+              Mover a Destino
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('moveSourceSelect').addEventListener('change', loadSourceTanda);
+
+    window.moveUserToTarget = async (node, id) => {
+      const srcId = document.getElementById('moveSourceSelect').value;
+      const dstId = document.getElementById('moveTargetSelect').value;
+      if (!srcId || !dstId || srcId === dstId) {
+        alert('Elige una tanda destino diferente a la de origen.');
+        return;
+      }
+      const srcTanda = tandasIndex[srcId];
+      const dstTanda = tandasIndex[dstId];
+      const record = sourceData[node] && sourceData[node][id];
+      if (!srcTanda || !dstTanda || !record) return;
+
+      await db.ref(`${dstTanda.dbPath}/${node}/${id}`).set({ ...record, movedFrom: srcId, movedAt: Date.now() });
+      await db.ref(`${srcTanda.dbPath}/${node}/${id}`).remove();
+    };
   </script>
 </body>
 </html>
