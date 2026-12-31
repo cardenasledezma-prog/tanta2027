@@ -115,7 +115,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.0
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.1
       </p>
     </div>
   </div>
@@ -1244,6 +1244,16 @@
         document.getElementById('userLoginModal').classList.remove('hidden');
       }
     });
+
+    // Botones Registrarme en la Tanda y Volver al Inicio
+    const btnGoRegisterEl = document.getElementById('btnGoRegister');
+    if (btnGoRegisterEl) {
+      btnGoRegisterEl.addEventListener('click', () => enterApp('registro'));
+    }
+    const btnBackWelcomeEl = document.getElementById('btnBackWelcome');
+    if (btnBackWelcomeEl) {
+      btnBackWelcomeEl.addEventListener('click', backToWelcome);
+    }
 
     // Manejo de foto INE (Cámara o Archivo)
     async function handleIneFile(input) {
