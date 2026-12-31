@@ -119,7 +119,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.6
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.7
       </p>
     </div>
   </div>
@@ -231,6 +231,9 @@
             <p class="text-xs text-slate-300 mt-1">Usuario: <span id="portalUsername" class="font-mono font-bold text-white"></span></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSwitchMyTandas" type="button" onclick="openMyTandasModal()" class="hidden px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 text-xs font-bold shadow transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-layer-group"></i> Cambiar de Tanda
+            </button>
             <button type="button" onclick="openChangePasswordModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 text-xs font-bold shadow transition flex items-center gap-2 cursor-pointer">
               <i class="fa-solid fa-key"></i> Cambiar mi Contraseña
             </button>
@@ -685,6 +688,22 @@
           Iniciar Sesión
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Selector de Tandas (cuando un usuario está en varias tandas) -->
+  <div id="myTandasModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-emerald-600"></i> Mis Tandas Activas
+        </h3>
+        <button type="button" onclick="closeModal('myTandasModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Tu usuario participa en varias tandas. Elige a cuál deseas entrar:</p>
+      <div id="myTandasList" class="space-y-2.5"></div>
     </div>
   </div>
 
@@ -1444,56 +1463,7 @@
       document.getElementById('editParticipantModal').classList.remove('hidden');
     };
 
-    document.getElementById('editParticipantForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!state.isAdmin) return;
-      const id = document.getElementById('editPartId').value;
-      const p = state.participants.find(x => x.id === id);
-      if (!p) return;
-
-      const newMonth = Number(document.getElementById('editPartMes').value);
-      const othersInMonth = state.participants.filter(x => Number(x.birthMonth) === newMonth && x.id !== id).length;
-      if (othersInMonth >= 2) {
-        showToast(`El mes de ${MONTHS_ES[newMonth - 1]} ya tiene 2 personas.`, 'warning');
-        return;
-      }
-
-      const newUsuario = document.getElementById('editPartUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
-      const duplicateUser = state.participants.some(x => x.id !== id && (x.usuario || '').toLowerCase() === newUsuario);
-      if (duplicateUser) {
-        showToast(`El usuario "${newUsuario}" ya está en uso por otro participante.`, 'error');
-        return;
-      }
-
-      const newFechaNac = document.getElementById('editPartFechaNac').value;
-      const parts = newFechaNac.split('-');
-      const newBirthDay = Number(parts[2]) || p.birthDay;
-
-      const updated = {
-        ...p,
-        nombre: document.getElementById('editPartNombre').value.trim(),
-        usuario: newUsuario,
-        password: document.getElementById('editPartPassword').value.trim(),
-        telefono: document.getElementById('editPartTelefono').value.trim(),
-        correo: document.getElementById('editPartCorreo').value.trim(),
-        fechaNac: newFechaNac,
-        birthMonth: newMonth,
-        mesAsignado: newMonth,
-        birthDay: newBirthDay,
-        banco: document.getElementById('editPartBanco').value.trim(),
-        cuenta: document.getElementById('editPartCuenta').value.trim(),
-        titular: document.getElementById('editPartTitular').value.trim()
-      };
-
-      await saveParticipant(updated);
-      window.closeModal('editParticipantModal');
-      showToast(`Información de ${updated.nombre} actualizada.`, 'success');
-    });
-
-    document.getElementById('btnGoRegister').addEventListener('click', () => enterApp('registro'));
-    document.getElementById('btnBackWelcome').addEventListener('click', backToWelcome);
-
-    // User Login Form (Busca al usuario en la tanda actual y, si no está, en todas las demás tandas)
+    // User Login Form (Busca al usuario en TODAS las tandas para permitir múltiples tandas con el mismo usuario)
     document.getElementById('userLoginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const usuario = document.getElementById('loginUsuarioInput').value.trim().toLowerCase().replace(/\s+/g, '');
@@ -1510,19 +1480,15 @@
         return;
       }
 
+      const matches = [];
+
       // 2. Buscar en la tanda actual
-      const found = state.participants.find(p => (p.usuario || '').toLowerCase() === usuario && p.password === password);
-      if (found) {
-        state.isAdmin = false;
-        state.currentUserId = found.id;
-        window.closeModal('userLoginModal');
-        updateRoleUI();
-        enterApp('resumen');
-        showToast(`Bienvenido, ${found.nombre}.`, 'success');
-        return;
+      const foundLocal = state.participants.find(p => (p.usuario || '').toLowerCase() === usuario && p.password === password);
+      if (foundLocal) {
+        matches.push({ tandaId: URL_TANDA_ID, nombre: document.title || URL_TANDA_ID, participantId: foundLocal.id });
       }
 
-      // 3. Si no está en la tanda actual, buscar en todas las demás tandas registradas en Firebase
+      // 3. Buscar en todas las demás tandas registradas en Firebase
       if (useCloud && db) {
         try {
           const idxSnap = await db.ref('tandas_index').once('value');
@@ -1533,10 +1499,7 @@
             const parts = partSnap.val() || {};
             const match = Object.values(parts).find(p => (p.usuario || '').toLowerCase() === usuario && p.password === password);
             if (match) {
-              window.closeModal('userLoginModal');
-              showToast(`Usuario encontrado en "${tandaInfo.nombre}". Redirigiendo...`, 'success');
-              window.location.href = `index.html?tanda=${encodeURIComponent(tandaId)}`;
-              return;
+              matches.push({ tandaId, nombre: tandaInfo.nombre || tandaId, participantId: match.id });
             }
           }
         } catch (err) {
@@ -1544,11 +1507,67 @@
         }
       }
 
-      errEl.classList.remove('hidden');
+      if (matches.length === 0) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // Guardar la lista de tandas donde participa este usuario
+      sessionStorage.setItem('tanda_user_matches', JSON.stringify(matches));
+      sessionStorage.setItem('tanda_user_creds', JSON.stringify({ usuario, password }));
+      window.closeModal('userLoginModal');
+
+      if (matches.length === 1) {
+        const only = matches[0];
+        if (only.tandaId === URL_TANDA_ID) {
+          state.isAdmin = false;
+          state.currentUserId = only.participantId;
+          updateRoleUI();
+          enterApp('resumen');
+          showToast('Sesión iniciada correctamente.', 'success');
+        } else {
+          window.location.href = `index.html?tanda=${encodeURIComponent(only.tandaId)}&auto=1`;
+        }
+      } else {
+        window.openMyTandasModal();
+      }
     });
+
+    window.openMyTandasModal = () => {
+      const listEl = document.getElementById('myTandasList');
+      if (!listEl) return;
+      let matches = [];
+      try {
+        matches = JSON.parse(sessionStorage.getItem('tanda_user_matches') || '[]');
+      } catch (_) {}
+      listEl.innerHTML = matches.map(m => `
+        <button type="button" onclick="selectUserTanda('${m.tandaId}', '${m.participantId}')" class="w-full text-left px-4 py-3.5 rounded-xl border ${m.tandaId === URL_TANDA_ID ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:bg-slate-50'} transition flex items-center justify-between cursor-pointer">
+          <div>
+            <p class="font-bold text-navy-900 text-sm">${m.nombre}</p>
+            <p class="text-[11px] text-slate-500">${m.tandaId === URL_TANDA_ID ? 'Tanda actual' : 'Clic para cambiar a esta tanda'}</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-slate-400"></i>
+        </button>
+      `).join('');
+      document.getElementById('myTandasModal').classList.remove('hidden');
+    };
+
+    window.selectUserTanda = (tandaId, participantId) => {
+      window.closeModal('myTandasModal');
+      if (tandaId === URL_TANDA_ID) {
+        state.isAdmin = false;
+        state.currentUserId = participantId;
+        updateRoleUI();
+        enterApp('resumen');
+      } else {
+        window.location.href = `index.html?tanda=${encodeURIComponent(tandaId)}&auto=1`;
+      }
+    };
 
     window.logoutUser = () => {
       state.currentUserId = null;
+      sessionStorage.removeItem('tanda_user_matches');
+      sessionStorage.removeItem('tanda_user_creds');
       updateRoleUI();
       backToWelcome();
       showToast('Sesión cerrada correctamente.', 'info');
@@ -2241,6 +2260,12 @@
     function renderUserPortal() {
       if (!state.currentUserId) return;
       const isGhostPreview = state.currentUserId === '__admin_preview__';
+      const switchBtn = document.getElementById('btnSwitchMyTandas');
+      if (switchBtn) {
+        let mCount = 0;
+        try { mCount = JSON.parse(sessionStorage.getItem('tanda_user_matches') || '[]').length; } catch (_) {}
+        switchBtn.classList.toggle('hidden', isGhostPreview || mCount < 2);
+      }
       const user = isGhostPreview
         ? { id: '__admin_preview__', nombre: 'Vista Previa de Usuario (Admin)', usuario: 'admin (oculto)', birthMonth: 1, birthDay: 1, pagos: {}, entrega: { realizado: false } }
         : state.participants.find(x => x.id === state.currentUserId);
@@ -2396,6 +2421,21 @@
         state.isAdmin = true;
         updateRoleUI();
         enterApp('admin');
+      }
+    } else if (new URLSearchParams(window.location.search).get('auto') === '1') {
+      try {
+        const matches = JSON.parse(sessionStorage.getItem('tanda_user_matches') || '[]');
+        const currentMatch = matches.find(m => m.tandaId === URL_TANDA_ID);
+        if (currentMatch) {
+          state.isAdmin = false;
+          state.currentUserId = currentMatch.participantId;
+          updateRoleUI();
+          enterApp('resumen');
+        } else {
+          updateRoleUI();
+        }
+      } catch (_) {
+        updateRoleUI();
       }
     } else {
       updateRoleUI();
