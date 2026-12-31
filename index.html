@@ -71,7 +71,7 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- ================= PANTALLA DE BIENVENIDA (PRIMERA PÁGINA) ================= -->
-  <div id="welcomeScreen" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-sky-100 via-blue-50 to-white relative overflow-hidden">
+  <div id="welcomeScreen" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 relative overflow-hidden">
     <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
 
@@ -1063,6 +1063,14 @@
           const cfg = data.config || {};
           state.montoAbono = Number(cfg.abono || cfg.montoAbono) || 1000;
           if (cfg.adminPass) currentAdminPass = String(cfg.adminPass);
+
+          // Cargar participantes y lista de espera desde Firebase
+          state.participants = data.participantes
+            ? Object.entries(data.participantes).map(([key, val]) => ({ id: key, ...val }))
+            : [];
+          state.waitlist = data.espera
+            ? Object.entries(data.espera).map(([key, val]) => ({ id: key, ...val }))
+            : [];
 
           renderAll();
         }, (err) => {
