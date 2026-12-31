@@ -110,16 +110,8 @@
         </button>
       </div>
 
-      <!-- Botón de Acceso Administrador en la pantalla de bienvenida -->
-      <div class="mt-4 flex justify-center">
-        <button id="btnWelcomeAdmin" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-400/80 font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-lock text-amber-600"></i>
-          <span id="btnWelcomeAdminText">Acceso Administrador</span>
-        </button>
-      </div>
-
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.7
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.8
       </p>
     </div>
   </div>
@@ -1566,6 +1558,8 @@
 
     window.logoutUser = () => {
       state.currentUserId = null;
+      state.isAdmin = false;
+      sessionStorage.removeItem('tanda_master_auth');
       sessionStorage.removeItem('tanda_user_matches');
       sessionStorage.removeItem('tanda_user_creds');
       updateRoleUI();
@@ -1779,8 +1773,9 @@
     adminAuthBtn.addEventListener('click', () => {
       if (state.isAdmin) {
         state.isAdmin = false;
+        sessionStorage.removeItem('tanda_master_auth');
         updateRoleUI();
-        window.switchTab('resumen');
+        backToWelcome();
         showToast('Sesión de administrador cerrada.', 'info');
       } else {
         document.getElementById('adminPasswordInput').value = '';
@@ -2029,6 +2024,21 @@
       if (cfgInput && document.activeElement !== cfgInput) {
         cfgInput.value = state.montoAbono;
       }
+    }
+
+    // Guardar Monto por Abono en Firebase (Admin)
+    const saveConfigBtn = document.getElementById('saveConfigBtn');
+    if (saveConfigBtn) {
+      saveConfigBtn.addEventListener('click', async () => {
+        if (!state.isAdmin) return;
+        const val = Number(document.getElementById('configMontoInput').value);
+        if (!val || val < 100) {
+          showToast('Ingresa un monto válido (mínimo $100).', 'warning');
+          return;
+        }
+        await saveConfig(val);
+        showToast(`Monto por abono actualizado a ${formatMXN(val)}.`, 'success');
+      });
     }
 
     function renderResumen() {
