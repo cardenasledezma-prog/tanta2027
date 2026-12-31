@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuperAdmin — Multi-Tandas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>body { font-family: 'Inter', sans-serif; background: #f1f5f9; }</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- LOGIN SUPERADMIN -->
+  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-2xl mb-4 shadow">
+        <i class="fa-solid fa-crown"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-900">SuperAdmin Master</h1>
+      <p class="text-xs text-slate-500 mt-1 mb-6">Control total de todas tus tandas</p>
+      <form id="superLoginForm" class="space-y-4 text-left">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña SuperAdmin</label>
+          <input type="password" id="superPassInput" required placeholder="Ingresa la contraseña"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <p id="loginErr" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Contraseña incorrecta.</p>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">
+          Entrar al Panel Master
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL MASTER -->
+  <div id="masterPanel" class="hidden min-h-screen flex-col">
+    <header class="bg-slate-900 text-white shadow-lg">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold">Panel Master — Todas las Tandas</h1>
+            <p class="text-xs text-slate-300">Gestiona múltiples tandas sin mezclar información</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openChangeSuperPass()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-key mr-1"></i> Cambiar Clave Master
+          </button>
+          <button onclick="location.reload()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- Crear nueva tanda -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-plus-circle text-emerald-600"></i> Crear Nueva Tanda Independiente
+        </h2>
+        <form id="createTandaForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ID (sin espacios) *</label>
+            <input type="text" id="newTandaId" required placeholder="ej. tanda_familia"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono lowercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre visible *</label>
+            <input type="text" id="newTandaName" required placeholder="ej. Tanda Familia 2027"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Clave SubAdmin *</label>
+            <input type="text" id="newTandaPass" required minlength="4" placeholder="Clave del subadmin"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+          </div>
+          <button type="submit" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">
+            Crear Tanda
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista de tandas -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h2 class="text-base font-bold text-slate-900">Tandas Activas</h2>
+          <p class="text-xs text-slate-500">Cada tanda guarda sus datos en una ruta separada de Firebase.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <th class="py-3 px-4">Tanda</th>
+                <th class="py-3 px-4">Ruta Firebase</th>
+                <th class="py-3 px-4">Clave SubAdmin</th>
+                <th class="py-3 px-4 text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tandasTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal cambiar clave master -->
+  <div id="superPassModal" class="hidden fixed inset-0 bg-slate-950/70 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+      <h3 class="text-base font-bold text-slate-900 mb-3">Cambiar Contraseña SuperAdmin</h3>
+      <form id="changeSuperPassForm" class="space-y-3">
+        <input type="password" id="newSuperPass" required minlength="4" placeholder="Nueva contraseña master"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="document.getElementById('superPassModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border text-xs font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBmVb6_NSqlb4FfC30q-6o8z4kUJD1vNog",
+      authDomain: "latanda-3a567.firebaseapp.com",
+      databaseURL: "https://latanda-3a567-default-rtdb.firebaseio.com",
+      projectId: "latanda-3a567",
+      storageBucket: "latanda-3a567.firebasestorage.app",
+      messagingSenderId: "62975935158",
+      appId: "1:62975935158:web:31d5ad8af84262ae95dc17"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let superPass = 'charro';
+    let tandasIndex = {};
+
+    // Leer contraseña SuperAdmin desde Firebase (si no existe, usa 'charro')
+    db.ref('sistema/superadminPass').on('value', (snap) => {
+      if (snap.exists() && snap.val()) superPass = String(snap.val());
+    });
+
+    // Asegurar que tu tanda actual 'tanda2027' esté siempre en el índice sin mover sus datos
+    db.ref('tandas_index').on('value', (snap) => {
+      const val = snap.val() || {};
+      if (!val.tanda2027) {
+        db.ref('tandas_index/tanda2027').set({
+          id: 'tanda2027',
+          nombre: 'Control de Tanda 2027 (Principal)',
+          dbPath: 'tanda2027',
+          adminPass: 'tanda2027'
+        });
+      }
+      tandasIndex = val;
+      renderTandas();
+    });
+
+    document.getElementById('superLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('superPassInput').value.trim();
+      if (input === superPass) {
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('masterPanel').classList.remove('hidden');
+        document.getElementById('masterPanel').classList.add('flex');
+      } else {
+        document.getElementById('loginErr').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('newTandaId').addEventListener('input', (e) => {
+      e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    });
+
+    document.getElementById('createTandaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('newTandaId').value.trim();
+      const nombre = document.getElementById('newTandaName').value.trim();
+      const adminPass = document.getElementById('newTandaPass').value.trim();
+      if (!id || tandasIndex[id]) return;
+      await db.ref(`tandas_index/${id}`).set({
+        id,
+        nombre,
+        dbPath: `tandas/${id}`,
+        adminPass
+      });
+      await db.ref(`tandas/${id}/config`).set({ abono: 1000, adminPass });
+      e.target.reset();
+    });
+
+    window.openChangeSuperPass = () => {
+      document.getElementById('newSuperPass').value = '';
+      document.getElementById('superPassModal').classList.remove('hidden');
+    };
+
+    document.getElementById('changeSuperPassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const next = document.getElementById('newSuperPass').value.trim();
+      await db.ref('sistema/superadminPass').set(next);
+      superPass = next;
+      document.getElementById('superPassModal').classList.add('hidden');
+    });
+
+    window.changeSubAdminPass = async (id, current) => {
+      const next = prompt(`Nueva contraseña para SubAdmin de "${id}":`, current || '');
+      if (!next || next.trim().length < 4) return;
+      const t = tandasIndex[id];
+      if (!t) return;
+      await db.ref(`tandas_index/${id}/adminPass`).set(next.trim());
+      await db.ref(`${t.dbPath}/config/adminPass`).set(next.trim());
+    };
+
+    function renderTandas() {
+      const tbody = document.getElementById('tandasTableBody');
+      tbody.innerHTML = '';
+      Object.values(tandasIndex).forEach(t => {
+        const url = `index.html?tanda=${encodeURIComponent(t.id)}`;
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-bold text-slate-900">${t.nombre}</td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-500">${t.dbPath}</td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-700">${t.adminPass || 'tanda2027'}</td>
+          <td class="py-3 px-4 text-center space-x-2">
+            <a href="${url}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              <i class="fa-solid fa-up-right-from-square"></i> Abrir
+            </a>
+            <button onclick="changeSubAdminPass('${t.id}', '${t.adminPass || ''}')" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-key"></i> Clave
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Tanda 2027</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Firebase Compat SDKs (v10.12.2) - Estables para Realtime Database -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- PDF.js para convertir comprobantes PDF a imagen JPEG comprimida -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#1e3a5f',
+              900: '#0f2342',
+              950: '#08152b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #0f2342;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 35, 66, 0.25);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Tabla compacta exacta de 10pt para vista móvil y escritorio */
+    .tabla-10pt {
+      font-size: 10pt;
+      line-height: 1.25;
+    }
+    .tabla-10pt th,
+    .tabla-10pt td {
+      font-size: 10pt;
+      padding: 6px 6px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ================= PANTALLA DE BIENVENIDA (PRIMERA PÁGINA) ================= -->
+  <div id="welcomeScreen" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 relative overflow-hidden">
+    <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-xl w-full bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 p-8 sm:p-10 text-center relative z-10 fade-in">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-navy-900 text-emerald-400 flex items-center justify-center text-3xl shadow-lg mb-5">
+        <i class="fa-solid fa-hand-holding-dollar"></i>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">Control de Tanda 2027</h1>
+      <p class="text-sm sm:text-base text-slate-600 font-medium mt-2">
+        24 Participantes • 2 por mes • Abonos: días 13 y 28 de cada mes
+      </p>
+
+      <div class="mt-6 grid grid-cols-3 gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+        <div>
+          <i class="fa-solid fa-calendar-check text-emerald-600 text-base mb-1 block"></i>
+          <span class="font-semibold text-navy-900">13 y 28</span><br/>Días de abono y cobro
+        </div>
+        <div>
+          <i class="fa-solid fa-users text-navy-900 text-base mb-1 block"></i>
+          <span class="font-semibold text-navy-900">2 por Mes</span><br/>Cupo limitado
+        </div>
+        <div>
+          <i class="fa-solid fa-shield-halved text-amber-500 text-base mb-1 block"></i>
+          <span class="font-semibold text-navy-900">Datos Seguros</span><br/>Privacidad total
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="btnEnterSystem" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Entrar al Sistema</span>
+        </button>
+        <button id="btnGoRegister" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i>
+          <span>Registrarme en la Tanda</span>
+        </button>
+      </div>
+
+      <!-- Botón de Acceso Administrador en la pantalla de bienvenida -->
+      <div class="mt-4 flex justify-center">
+        <button id="btnWelcomeAdmin" type="button" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 border-2 border-amber-400/80 font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-lock text-amber-600"></i>
+          <span id="btnWelcomeAdminText">Acceso Administrador</span>
+        </button>
+      </div>
+
+      <p class="text-[11px] text-slate-400 mt-6">
+        Sistema sincronizado en tiempo real con Firebase Realtime Database
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= APLICACIÓN PRINCIPAL (OCULTA AL INICIO) ================= -->
+  <div id="appShell" class="hidden min-h-screen flex-col">
+
+  <!-- Navbar / Header -->
+  <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-xl shrink-0">
+          <i class="fa-solid fa-hand-holding-dollar"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Control de Tanda 2027</h1>
+          <p class="text-xs text-slate-300">24 Participantes • 2 por mes • Abonos: días 13 y 28 de cada mes</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnBackWelcome" type="button" title="Volver al inicio" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200 border border-white/15 transition cursor-pointer">
+          <i class="fa-solid fa-house"></i> Inicio
+        </button>
+        <span id="firebaseStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40">
+          <i class="fa-solid fa-wifi"></i> Conectando...
+        </span>
+        <span id="roleBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700/80 text-slate-200 border border-slate-600">
+          <i class="fa-solid fa-eye"></i> Vista Pública
+        </span>
+        <button id="adminAuthBtn" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950 transition shadow-md cursor-pointer">
+          <i class="fa-solid fa-lock"></i>
+          <span>Modo Administrador</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 overflow-x-auto">
+        <button data-tab="resumen" id="resumenTabBtn" class="tab-btn hidden tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-table-list"></i> <span id="tabResumenLabel">Mi Portal</span>
+        </button>
+        <button data-tab="registro" id="registroTabBtn" class="tab-btn text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-user-plus"></i> Registro
+        </button>
+        <button data-tab="pagos" id="pagosTabBtn" class="tab-btn hidden text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-money-check-dollar"></i> Pagos y Vouchers
+        </button>
+        <button data-tab="admin" id="adminTabBtn" class="tab-btn hidden text-slate-600 hover:bg-slate-100 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-shield-halved text-amber-500"></i> Solo Administrador
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Status Notification Banner (Cloud sync) -->
+    <div id="syncBanner" class="mb-4 hidden items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+      <span id="syncBannerText"></span>
+      <button type="button" onclick="document.getElementById('syncBanner').classList.add('hidden')" class="text-current hover:opacity-70 cursor-pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- ================= TAB 1: RESUMEN / MI PORTAL ================= -->
+    <section id="tab-resumen" class="tab-panel fade-in space-y-6">
+      <!-- Calendar / Monthly Summary Table (Solo Administrador) -->
+      <div id="adminResumenSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-navy-900">Calendario y Tabla de Entregas 2027</h2>
+            <p class="text-xs text-slate-500">Cumpleaños del 1 al 15 cobran el día 15; del 16 al fin de mes cobran el último día (empates por orden de registro).</p>
+          </div>
+          <div id="emptyHintResumen" class="hidden">
+            <button onclick="switchTab('registro')" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition cursor-pointer">
+              + Registrar participante
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3.5 px-4 font-semibold">Mes 2027</th>
+                <th class="py-3.5 px-4 font-semibold">Participante</th>
+                <th class="py-3.5 px-4 font-semibold">Fecha de Entrega</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Abonos Realizados</th>
+                <th class="py-3.5 px-4 font-semibold text-right">Acumulado a Entregar</th>
+                <th class="py-3.5 px-4 font-semibold text-center">Estado de Entrega</th>
+              </tr>
+            </thead>
+            <tbody id="resumenTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Portal Personal (Solo Usuario Autenticado - Sin ver a otros participantes) -->
+      <div id="userPortalSection" class="hidden space-y-6">
+        <div class="bg-gradient-to-r from-navy-900 to-navy-800 text-white rounded-2xl p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Portal Personal de Participante</p>
+            <h2 id="portalUserName" class="text-2xl font-extrabold mt-1">Bienvenido</h2>
+            <p class="text-xs text-slate-300 mt-1">Usuario: <span id="portalUsername" class="font-mono font-bold text-white"></span></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openChangePasswordModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 text-xs font-bold shadow transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-key"></i> Cambiar mi Contraseña
+            </button>
+            <button type="button" onclick="logoutUser()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mi Fecha de Cobro</p>
+            <p id="portalPayDate" class="text-lg font-extrabold text-navy-900 mt-1">-</p>
+            <p id="portalMonthLabel" class="text-xs text-slate-500 mt-0.5">Mes asignado: -</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mis Abonos Pagados</p>
+            <p id="portalPaidCount" class="text-2xl font-extrabold text-emerald-600 mt-1">0 / 23</p>
+            <p class="text-xs text-slate-500 mt-0.5">Abono actual: <span id="portalAbonoUnit">$1,000</span></p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Acumulado Siguiente Pago</p>
+            <p id="portalAccumulated" class="text-2xl font-extrabold text-navy-900 mt-1">$0</p>
+            <p id="portalAccumulatedSub" class="text-xs text-slate-500 mt-0.5">Total meta: <span id="portalTotalMeta">$23,000</span></p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Estado de mi Entrega</p>
+            <div id="portalDeliveryStatus" class="mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Datos Bancarios para Depósito (BanCoppel) -->
+        <div class="rounded-2xl shadow-md overflow-hidden border border-[#003087]/20" style="background: linear-gradient(135deg, #003087 0%, #002366 100%);">
+          <div class="p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 text-white">
+            <div class="space-y-3 flex-1">
+              <!-- Logo BanCoppel (inline SVG) -->
+              <div class="inline-flex items-center gap-2.5 bg-white/10 px-3.5 py-2 rounded-xl border border-white/15">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 38" class="h-6 w-auto" aria-label="BanCoppel">
+                  <circle cx="14" cy="19" r="10" fill="#FDE014" />
+                  <circle cx="32" cy="19" r="6.5" fill="#FDE014" />
+                  <circle cx="45" cy="19" r="4.5" fill="#FDE014" />
+                  <text x="58" y="27" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="24" fill="#FFFFFF" letter-spacing="-0.5">BanCoppel</text>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-yellow-300 font-bold">Datos para Realizar tus Depósitos</p>
+                <p class="text-sm sm:text-base font-semibold text-white mt-0.5">Titular: <span class="font-extrabold">Jenny Lucas Cruz</span></p>
+                <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                  <span id="bancoppelCardNumber" class="font-mono text-lg sm:text-xl font-extrabold tracking-widest text-yellow-300">4169 1606 3644 5141</span>
+                  <button type="button" onclick="copyBanCoppel()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-regular fa-copy"></i> Copiar
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="md:max-w-sm bg-white/10 border border-yellow-300/40 rounded-xl p-4 text-xs sm:text-sm leading-relaxed">
+              <p class="font-bold text-yellow-300 flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-circle-info"></i> Importante: Concepto de Depósito
+              </p>
+              <p class="text-slate-100">
+                Cuando hagas tu depósito, en el apartado <strong>Concepto</strong> debes poner:
+                <span class="font-bold text-yellow-300">Donación Cumpleaños 1era enero</span>,
+                en la siguiente <span class="font-bold text-yellow-300">Donación Cumpleaños 2da enero</span> y así sucesivamente cada mes.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200">
+            <h3 class="text-base font-bold text-navy-900">Mi Historial de Pagos (23 Abonos 2027)</h3>
+            <p class="text-xs text-slate-500">Por privacidad, únicamente se muestra tu propio historial de abonos y vouchers.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold">#</th>
+                  <th class="py-3 px-4 font-semibold">Periodo</th>
+                  <th class="py-3 px-4 font-semibold text-center">Estado</th>
+                  <th class="py-3 px-4 font-semibold text-center">Voucher</th>
+                </tr>
+              </thead>
+              <tbody id="portalPaymentsBody" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Nueva Sección Compacta (10pt) visible para todos los usuarios registrados -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-navy-900 flex items-center gap-2">
+                <i class="fa-solid fa-users-viewfinder text-emerald-600"></i>
+                Participantes y Pagos Realizados (Vista Compacta)
+              </h3>
+              <p class="text-[11px] text-slate-500">
+                Solo nombres, mes, turno (1er / 2do pago) y abonos pagados. Desliza hacia los lados en celular para ver los 24 periodos.
+              </p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-600 shrink-0">
+              <span class="inline-flex items-center gap-1"><span class="text-emerald-600 font-bold">✓</span> Pagado</span>
+              <span class="inline-flex items-center gap-1"><span class="text-slate-300 font-bold">•</span> Pendiente</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto w-full relative">
+            <table class="tabla-10pt w-full text-left border-collapse whitespace-nowrap" style="font-size: 10pt;">
+              <thead id="portalAllMatrixHead" class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <!-- Populated by JS -->
+              </thead>
+              <tbody id="portalAllMatrixBody" class="divide-y divide-slate-100 text-slate-800">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: REGISTRO ================= -->
+    <section id="tab-registro" class="tab-panel hidden fade-in max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-5 bg-gradient-to-r from-navy-900 to-navy-800 text-white">
+          <h2 class="text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-emerald-400"></i> Formulario de Registro - Tanda 2027
+          </h2>
+          <p class="text-xs text-slate-300 mt-1">
+            Completa tus datos en orden. Tu mes de cobro se asigna según tu fecha de nacimiento (máximo 2 personas por mes).
+          </p>
+        </div>
+
+        <form id="registerForm" class="p-6 space-y-5">
+          <!-- 1. Credenciales de Acceso (Primero) -->
+          <div>
+            <h3 class="text-sm font-bold text-navy-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-user-lock text-amber-500"></i> 1. Usuario y Contraseña
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">Tus datos quedarán vinculados a este usuario para que puedas consultar tus pagos en cualquier momento.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Usuario (sin espacios) *</label>
+                <input type="text" id="regUsuario" required minlength="3" placeholder="ej. juanperez"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono lowercase focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña (mín. 4 caracteres) *</label>
+                <input type="password" id="regPassword" required minlength="4" placeholder="Elige tu contraseña"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <!-- 2. Datos Personales (Segundo) -->
+          <div>
+            <h3 class="text-sm font-bold text-navy-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-id-card text-emerald-600"></i> 2. Datos Personales
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre(s) *</label>
+                <input type="text" id="regNombre" required placeholder="Ej. Juan Carlos"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Apellido Paterno *</label>
+                <input type="text" id="regApellidoPaterno" required placeholder="Ej. Pérez"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Apellido Materno *</label>
+                <input type="text" id="regApellidoMaterno" required placeholder="Ej. López"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Correo Electrónico *</label>
+                <input type="email" id="regCorreo" required placeholder="correo@ejemplo.com"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono *</label>
+                <input type="tel" id="regTelefono" required placeholder="Ej. 8661234567"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Nacimiento *</label>
+                <input type="date" id="regFechaNac" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+
+            <!-- Fotografía de INE de frente -->
+            <div class="mt-4">
+              <label class="block text-xs font-semibold text-slate-700 mb-2">
+                <i class="fa-solid fa-address-card text-navy-900 mr-1"></i> Fotografía de INE (Frente) *
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shadow-sm transition">
+                  <i class="fa-solid fa-camera"></i> Tomar foto con cámara
+                  <input type="file" id="regIneCamara" accept="image/*" capture="environment" class="hidden" />
+                </label>
+                <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 border border-slate-300 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shadow-sm transition">
+                  <i class="fa-solid fa-folder-open"></i> Subir desde archivo
+                  <input type="file" id="regIneArchivo" accept="image/*,application/pdf,.pdf" class="hidden" />
+                </label>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">Elige si deseas tomar la foto con la cámara de tu celular o subir el archivo. Confidencial: solo el Administrador podrá consultar tu identificación.</p>
+              <div id="inePreviewContainer" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-3">
+                <img id="inePreviewImg" src="" alt="Vista previa INE" class="w-16 h-12 object-cover rounded-lg border border-slate-300 shrink-0" />
+                <div class="text-xs flex-1">
+                  <p id="ineStatusText" class="font-bold text-amber-800"><i class="fa-solid fa-clock mr-1"></i> En espera para guardarse en Firebase</p>
+                  <p class="text-[11px] text-slate-600">Se guardará al firmar y completar tu registro.</p>
+                </div>
+                <button type="button" id="btnRemoveIne" class="text-rose-600 hover:text-rose-800 text-xs font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 cursor-pointer" title="Quitar foto">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Banner dinámico de disponibilidad de mes -->
+            <div id="monthStatusBanner" class="hidden mt-4 rounded-xl p-4 border text-sm flex items-start gap-3">
+              <i id="monthStatusIcon" class="fa-solid fa-circle-info mt-0.5 text-lg"></i>
+              <div>
+                <p id="monthStatusTitle" class="font-bold"></p>
+                <p id="monthStatusDesc" class="text-xs mt-0.5"></p>
+              </div>
+            </div>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <!-- 3. Datos Bancarios (Privados - Solo Administrador) -->
+          <div>
+            <h3 class="text-sm font-bold text-navy-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-building-columns text-navy-900"></i> 3. Datos Bancarios (Privados)
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">Información confidencial: únicamente el Administrador podrá ver estos datos para realizar tu pago.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Banco *</label>
+                <input type="text" id="regBanco" required placeholder="Ej. BBVA, Banorte"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Cuenta / CLABE *</label>
+                <input type="text" id="regCuenta" required placeholder="Número de cuenta o tarjeta"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">A nombre de (Titular) *</label>
+                <input type="text" id="regTitular" required placeholder="Nombre completo del titular"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+            <button type="button" onclick="backToWelcome()" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-file-signature"></i> Registrarme en la Tanda
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: PAGOS Y VOUCHERS (SOLO ADMIN) ================= -->
+    <section id="tab-pagos" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-navy-900">Control de Pagos y Vouchers</h2>
+            <p class="text-xs text-slate-500">Selecciona el periodo para marcar abonos pagados y subir comprobantes.</p>
+          </div>
+          <select id="periodoSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-900"></select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Participante</th>
+                <th class="py-3 px-4 font-semibold text-center">Estado Abono</th>
+                <th class="py-3 px-4 font-semibold text-center">Voucher Abono</th>
+                <th class="py-3 px-4 font-semibold text-center">Entrega Tanda</th>
+                <th class="py-3 px-4 font-semibold text-center">Voucher Entrega</th>
+              </tr>
+            </thead>
+            <tbody id="pagosTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: SOLO ADMINISTRADOR ================= -->
+    <section id="tab-admin" class="tab-panel hidden fade-in space-y-6">
+      <!-- Admin Header -->
+      <div class="bg-gradient-to-r from-navy-900 to-navy-800 text-white rounded-2xl p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-amber-400"></i> Panel Exclusivo del Administrador
+          </h2>
+          <p class="text-xs text-slate-300 mt-1">
+            Acceso autorizado. Aquí puedes ver datos bancarios privados, gestionar la lista de espera y configurar la tanda.
+          </p>
+        </div>
+        <button id="exportJsonBtn" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-download"></i> Exportar Respaldo JSON
+        </button>
+      </div>
+
+      <!-- Configuration Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-base font-bold text-navy-900 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-navy-900"></i> Configuración de la Tanda
+        </h3>
+        <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+          <div class="w-full sm:w-64">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Monto por Abono (MXN)</label>
+            <input type="number" id="configMontoInput" min="100" step="50"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <button id="saveConfigBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow transition cursor-pointer">
+            Guardar Monto
+          </button>
+        </div>
+      </div>
+
+      <!-- Private Banking Data Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-navy-900 flex items-center gap-2">
+              <i class="fa-solid fa-building-columns text-navy-900"></i> Usuarios Registrados y Datos Bancarios (Privado)
+            </h3>
+            <p class="text-xs text-slate-500">Información confidencial visible únicamente en modo administrador (incluye usuario y contraseña).</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Nombre / Contacto</th>
+                <th class="py-3 px-4 font-semibold">Usuario / Contraseña</th>
+                <th class="py-3 px-4 font-semibold">Mes / Entrega</th>
+                <th class="py-3 px-4 font-semibold">Banco</th>
+                <th class="py-3 px-4 font-semibold">No. Cuenta / CLABE</th>
+                <th class="py-3 px-4 font-semibold">Titular</th>
+                <th class="py-3 px-4 font-semibold text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="adminBankTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Waitlist Table (Admin Only) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h3 class="text-base font-bold text-navy-900 flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Lista de Espera (Solo Administrador)
+          </h3>
+          <p class="text-xs text-slate-500">Personas interesadas en meses que ya tienen sus 2 cupos ocupados.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Nombre</th>
+                <th class="py-3 px-4 font-semibold">Contacto</th>
+                <th class="py-3 px-4 font-semibold">Mes Deseado</th>
+                <th class="py-3 px-4 font-semibold">Datos Bancarios</th>
+                <th class="py-3 px-4 font-semibold text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="waitlistTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  </div><!-- /#appShell -->
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Modal: Admin Login -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+          <i class="fa-solid fa-lock text-amber-500"></i> Acceso Administrador
+        </h3>
+        <button type="button" onclick="closeModal('adminLoginModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+          <input type="password" id="adminPasswordInput" required placeholder="Ingresa la contraseña"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          <p id="adminLoginError" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Contraseña incorrecta. Intenta de nuevo.</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition cursor-pointer">
+          Ingresar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: User Login -->
+  <div id="userLoginModal" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+          <i class="fa-solid fa-right-to-bracket text-emerald-600"></i> Entrar al Sistema
+        </h3>
+        <button type="button" onclick="closeModal('userLoginModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Ingresa con el usuario y contraseña que creaste al registrarte.</p>
+      <form id="userLoginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario</label>
+          <input type="text" id="loginUsuarioInput" required placeholder="tu_usuario" autocomplete="username"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono lowercase focus:outline-none focus:ring-2 focus:ring-navy-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+          <input type="password" id="loginPasswordInput" required placeholder="Tu contraseña" autocomplete="current-password"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          <p id="userLoginError" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Usuario o contraseña incorrectos.</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition cursor-pointer">
+          Iniciar Sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Change Password (Usuario) -->
+  <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+          <i class="fa-solid fa-key text-amber-500"></i> Cambiar mi Contraseña
+        </h3>
+        <button type="button" onclick="closeModal('changePasswordModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form id="changePasswordForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña Actual</label>
+          <input type="password" id="currPassInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña (mín. 4 caracteres)</label>
+          <input type="password" id="newPassInput" required minlength="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+        </div>
+        <p id="changePassError" class="hidden text-xs text-rose-600 font-semibold"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition cursor-pointer">
+          Guardar Nueva Contraseña
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Waitlist Confirmation -->
+  <div id="waitlistModal" class="hidden fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-3">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="text-lg font-bold text-navy-900">Mes sin cupo disponible</h3>
+      <p id="waitlistModalMsg" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button type="button" onclick="closeModal('waitlistModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="confirmWaitlistBtn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 text-sm font-bold cursor-pointer">
+          Sí, entrar a Lista de Espera
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Voucher Preview -->
+  <div id="voucherModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden fade-in">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+        <h3 id="voucherModalTitle" class="text-sm font-bold text-navy-900 truncate">Voucher</h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btnDownloadOriginal" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition cursor-pointer inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i> Descargar Original
+          </button>
+          <button type="button" onclick="closeModal('voucherModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center">
+        <img id="voucherModalImg" src="" alt="Voucher" class="max-h-[70vh] rounded-xl shadow object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Carta Compromiso y Firma (Flotante al Registrarse) -->
+  <div id="compromisoModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden fade-in my-6">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+          <i class="fa-solid fa-file-signature text-amber-400"></i> Carta Compromiso de Pagos Puntuales
+        </h3>
+        <button type="button" onclick="closeModal('compromisoModal')" class="text-slate-300 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2 max-h-60 overflow-y-auto">
+          <p class="font-bold text-navy-900">TÉRMINOS, PLAZOS Y COMPROMISO — TANDA 2027</p>
+          <p id="compromisoTextoDinamico"></p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Días de abono:</strong> 24 abonos quincenales los días <strong>13</strong> y <strong>28</strong> de cada mes durante todo 2027.</li>
+            <li><strong>Regla de entrega:</strong> Con el abono del día <strong>13</strong> se paga a quien le toca el día <strong>28</strong>; con el abono del día <strong>28</strong> se paga a quien le toca el día <strong>13</strong> del mes siguiente.</li>
+            <li><strong>Exención de quincena anterior:</strong> A quien le toca cobrar en la siguiente fecha <strong>no paga el abono anterior</strong> (por ejemplo: si cobras el 13 de junio, el abono del 28 de mayo no se paga).</li>
+            <li><strong>Fecha de cobro:</strong> Si tu cumpleaños es del 1 al 15 recibes tu pago el día 13 de tu mes; si es del 16 al fin de mes lo recibes el día 28 (en caso de empate, se asigna primero a quien se registró primero).</li>
+            <li><strong>Compromiso:</strong> Me comprometo formalmente a cumplir en tiempo y forma con los plazos y pagos establecidos hasta concluir los 24 periodos, evitando retrasos o morosidad que afecten a los demás integrantes.</li>
+          </ul>
+        </div>
+
+        <form id="compromisoSignForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-navy-900 mb-1">
+              Firma con tu nombre completo para aceptar el compromiso *
+            </label>
+            <input type="text" id="compromisoFirmaInput" required placeholder="Escribe tu nombre completo exacto"
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-900/30 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <p class="text-[11px] text-slate-500 mt-1">Tu firma y fecha quedarán guardadas en un registro privado visible solo para el Administrador.</p>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="closeModal('compromisoModal')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow cursor-pointer flex items-center gap-2">
+              <i class="fa-solid fa-check-double"></i> Firmar y Completar Registro
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ver / Imprimir Carta Compromiso (Solo Administrador) -->
+  <div id="printCompromisoModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden fade-in my-6">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between print:hidden">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i class="fa-solid fa-print text-amber-400"></i> Registro de Carta Compromiso (Solo Admin)
+        </h3>
+        <button type="button" onclick="closeModal('printCompromisoModal')" class="text-slate-300 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="printableCompromisoArea" class="p-6 space-y-4 text-sm text-slate-800">
+        <!-- Populated by JS -->
+      </div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 print:hidden">
+        <button type="button" onclick="closeModal('printCompromisoModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 cursor-pointer">
+          Cerrar
+        </button>
+        <button type="button" onclick="window.print()" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow cursor-pointer flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Imprimir Carta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Promover desde Lista de Espera a un mes libre (Solo Admin) -->
+  <div id="promoteModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+          <i class="fa-solid fa-user-check text-emerald-600"></i> Promover a Mes Libre
+        </h3>
+        <button type="button" onclick="closeModal('promoteModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <p id="promoteModalInfo" class="text-xs text-slate-600 mb-4"></p>
+      <form id="promoteForm" class="space-y-4">
+        <input type="hidden" id="promoteWaitlistId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Selecciona un mes con cupo disponible *</label>
+          <select id="promoteMonthSelect" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"></select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('promoteModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer">
+            Confirmar Promoción
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Información de Participante (Solo Admin) -->
+  <div id="editParticipantModal" class="hidden fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden fade-in my-6">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-amber-400"></i> Editar Participante (Solo Admin)
+        </h3>
+        <button type="button" onclick="closeModal('editParticipantModal')" class="text-slate-300 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form id="editParticipantForm" class="p-6 space-y-4">
+        <input type="hidden" id="editPartId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Completo *</label>
+            <input type="text" id="editPartNombre" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mes Asignado *</label>
+            <select id="editPartMes" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-navy-900"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Usuario *</label>
+            <input type="text" id="editPartUsuario" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono lowercase focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña *</label>
+            <input type="text" id="editPartPassword" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono *</label>
+            <input type="tel" id="editPartTelefono" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Correo *</label>
+            <input type="email" id="editPartCorreo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha Nacimiento *</label>
+            <input type="date" id="editPartFechaNac" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Banco *</label>
+            <input type="text" id="editPartBanco" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Cuenta / CLABE *</label>
+            <input type="text" id="editPartCuenta" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Titular *</label>
+            <input type="text" id="editPartTitular" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeModal('editParticipantModal')" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow cursor-pointer flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ================= CONFIGURACIÓN Y ESTADO GLOBAL =================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBmVb6_NSqlb4FfC30q-6o8z4kUJD1vNog",
+      authDomain: "latanda-3a567.firebaseapp.com",
+      databaseURL: "https://latanda-3a567-default-rtdb.firebaseio.com",
+      projectId: "latanda-3a567",
+      storageBucket: "latanda-3a567.firebasestorage.app",
+      messagingSenderId: "62975935158",
+      appId: "1:62975935158:web:31d5ad8af84262ae95dc17"
+    };
+
+    const ADMIN_PASS = 'tanda2027';
+    // Detectar qué tanda se está abriendo (por defecto 'tanda2027' para no perder los datos actuales)
+    const URL_TANDA_ID = new URLSearchParams(window.location.search).get('tanda') || 'tanda2027';
+    const DB_ROOT = URL_TANDA_ID === 'tanda2027' ? 'tanda2027' : `tandas/${URL_TANDA_ID}`;
+    let currentAdminPass = ADMIN_PASS;
+    let currentSuperAdminPass = 'charro';
+    const MONTHS_ES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const DAYS_IN_MONTH_2027 = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const PERIODOS = [
+      { id: '2027-01-01', label: '1 de Enero 2027 (para entrega del 13 Ene)' }
+    ];
+    for (let m = 0; m < 12; m++) {
+      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-13`, label: `13 de ${MONTHS_ES[m]} 2027` });
+      PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-28`, label: `28 de ${MONTHS_ES[m]} 2027` });
+    }
+
+    // Devuelve hasta 2 participantes del mes con su día de entrega asignado (13 o 28)
+    // Desempate: si ambos cumplen en el mismo rango, cobra el 13 quien se registró primero
+    function getMonthSlots(month) {
+      const members = state.participants
+        .filter(p => Number(p.birthMonth) === Number(month))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+        .slice(0, 2);
+
+      if (members.length === 0) return [];
+      if (members.length === 1) {
+        const p = members[0];
+        const assignedDay = Number(p.birthDay) <= 15 ? 13 : 28;
+        return [{ ...p, assignedDay }];
+      }
+
+      const [first, second] = members;
+      const firstRange = Number(first.birthDay) <= 15 ? 1 : 2;
+      const secondRange = Number(second.birthDay) <= 15 ? 1 : 2;
+
+      if (firstRange !== secondRange) {
+        return [
+          { ...first, assignedDay: firstRange === 1 ? 13 : 28 },
+          { ...second, assignedDay: secondRange === 1 ? 13 : 28 }
+        ].sort((a, b) => a.assignedDay - b.assignedDay);
+      }
+
+      // Mismo rango: se le da primero (día 13) al que se registró primero
+      return [
+        { ...first, assignedDay: 13 },
+        { ...second, assignedDay: 28 }
+      ];
+    }
+
+    // Devuelve el id del periodo de abono en el que el participante está EXENTO (la quincena anterior a su cobro)
+    function getExemptPeriodoId(p) {
+      if (!p || !p.birthMonth) return null;
+      const slots = getMonthSlots(Number(p.birthMonth));
+      const slot = slots.find(s => s.id === p.id);
+      const assignedDay = slot ? slot.assignedDay : (Number(p.birthDay) <= 15 ? 13 : 28);
+      // Caso especial: quien cobra el 13 de enero queda exento del abono del 1 de enero
+      if (Number(p.birthMonth) === 1 && assignedDay === 13) return '2027-01-01';
+      const payoutId = `2027-${String(p.birthMonth).padStart(2, '0')}-${assignedDay}`;
+      const payoutIdx = PERIODOS.findIndex(per => per.id === payoutId);
+      if (payoutIdx <= 0) return null;
+      return PERIODOS[payoutIdx - 1].id;
+    }
+
+    const state = {
+      isAdmin: false,
+      currentUserId: null,
+      montoAbono: 1000,
+      selectedPeriodo: PERIODOS[0].id,
+      participants: [],
+      waitlist: [],
+      pendingRegistration: null,
+      pendingWaitlistData: null,
+      pendingIneBase64: ''
+    };
+
+    let db = null;
+    let useCloud = false;
+
+    function setOnlineBadge(status) {
+      const badge = document.getElementById('firebaseStatusBadge');
+      if (!badge) return;
+      if (status === 'online') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+        badge.innerHTML = '<i class="fa-solid fa-wifi"></i> Online';
+      } else if (status === 'connecting') {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40';
+        badge.innerHTML = '<i class="fa-solid fa-wifi"></i> Conectando...';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/40';
+        badge.innerHTML = '<i class="fa-solid fa-wifi"></i> Offline';
+      }
+    }
+
+    function initFirebase() {
+      try {
+        if (typeof firebase === 'undefined') {
+          setOnlineBadge('offline');
+          return;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.database();
+        useCloud = true;
+
+        db.ref('.info/connected').on('value', (snap) => {
+          setOnlineBadge(snap.val() === true ? 'online' : 'connecting');
+        });
+
+        // Leer contraseña del SuperAdmin y la del SubAdmin de esta tanda
+        db.ref('sistema/superadminPass').on('value', (snap) => {
+          if (snap.exists() && snap.val()) currentSuperAdminPass = String(snap.val());
+        });
+
+        db.ref(DB_ROOT).on('value', (snap) => {
+          const data = snap.val() || {};
+          const cfg = data.config || {};
+          state.montoAbono = Number(cfg.abono || cfg.montoAbono) || 1000;
+          if (cfg.adminPass) currentAdminPass = String(cfg.adminPass);
+
+          renderAll();
+        }, (err) => {
+          console.error('Firebase read error:', err);
+          setOnlineBadge('offline');
+        });
+      } catch (e) {
+        console.error('Firebase init error:', e);
+        setOnlineBadge('offline');
+      }
+    }
+
+    function countPaid(p) {
+      if (!p || !p.pagos) return 0;
+      return Object.values(p.pagos).filter(x => x && x.pagado).length;
+    }
+
+    async function saveConfig(monto) {
+      state.montoAbono = monto;
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/config/abono`).set(monto);
+      }
+      renderAll();
+    }
+
+    async function saveParticipant(p) {
+      const id = p.id || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const record = { ...p, id };
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/participantes/${id}`).set(record);
+      } else {
+        const idx = state.participants.findIndex(x => x.id === id);
+        if (idx >= 0) state.participants[idx] = record;
+        else state.participants.push(record);
+        renderAll();
+      }
+    }
+
+    async function removeParticipant(id) {
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/participantes/${id}`).remove();
+      } else {
+        state.participants = state.participants.filter(x => x.id !== id);
+        renderAll();
+      }
+    }
+
+    async function saveWaitlistEntry(w) {
+      const id = w.id || `w_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const record = { ...w, id };
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/espera/${id}`).set(record);
+      } else {
+        state.waitlist.push(record);
+        renderAll();
+      }
+    }
+
+    async function removeWaitlistEntry(id) {
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/espera/${id}`).remove();
+      } else {
+        state.waitlist = state.waitlist.filter(x => x.id !== id);
+        renderAll();
+      }
+    }
+
+    async function savePagoPeriodo(participantId, periodoId, pagoObj) {
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/participantes/${participantId}/pagos/${periodoId}`).set(pagoObj);
+      } else {
+        const p = state.participants.find(x => x.id === participantId);
+        if (p) {
+          if (!p.pagos) p.pagos = {};
+          p.pagos[periodoId] = pagoObj;
+        }
+        renderAll();
+      }
+    }
+
+    // Ver / Imprimir Carta Compromiso (Solo Admin)
+    window.openPrintCompromiso = (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const fechaFirma = p.compromisoFecha ? new Date(p.compromisoFecha).toLocaleString('es-MX') : 'No registrada';
+      document.getElementById('printableCompromisoArea').innerHTML = `
+        <div class="text-center border-b border-slate-200 pb-3">
+          <h4 class="text-lg font-extrabold text-navy-900 uppercase">Carta Compromiso — Tanda 2027</h4>
+          <p class="text-xs text-slate-500">Comprobante de aceptación de términos, plazos y pagos</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><span class="font-bold text-navy-900">Participante:</span> ${p.nombre || '-'}</div>
+          <div><span class="font-bold text-navy-900">Usuario:</span> ${p.usuario || '-'}</div>
+          <div><span class="font-bold text-navy-900">Teléfono:</span> ${p.telefono || '-'}</div>
+          <div><span class="font-bold text-navy-900">Correo:</span> ${p.correo || '-'}</div>
+          <div><span class="font-bold text-navy-900">Mes asignado:</span> ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</div>
+          <div><span class="font-bold text-navy-900">Fecha de firma:</span> ${fechaFirma}</div>
+        </div>
+        <div class="text-xs leading-relaxed text-slate-700 space-y-2">
+          <p>Por medio de la presente, me comprometo formalmente a cumplir en tiempo y forma con los <strong>23 abonos quincenales</strong> establecidos los días <strong>13 y 28 de cada mes</strong> (iniciando con el abono especial del <strong>1 de enero de 2027</strong> para la entrega del 13 de enero), quedando exento únicamente de la quincena anterior a la fecha en que me corresponde cobrar.</p>
+          <p>Asimismo, acepto que con el abono del día 13 se cubre la entrega del día 28 del mismo mes, y con el abono del día 28 se cubre la entrega del día 13 del mes siguiente.</p>
+        </div>
+        <div class="pt-6 text-center">
+          <p class="font-serif italic text-xl font-bold text-navy-900 border-b-2 border-navy-900 inline-block px-8 pb-1">${p.compromisoFirma || p.nombre || 'Sin firma registrada'}</p>
+          <p class="text-[11px] text-slate-500 mt-1">Firma de conformidad del participante</p>
+        </div>
+      `;
+      document.getElementById('printCompromisoModal').classList.remove('hidden');
+    };
+
+    // Navegación entre pantalla de bienvenida y la aplicación principal
+    window.enterApp = (tabName = 'resumen') => {
+      const welcome = document.getElementById('welcomeScreen');
+      const appShell = document.getElementById('appShell');
+      if (welcome) welcome.classList.add('hidden');
+      if (appShell) appShell.classList.remove('hidden');
+      updateRoleUI();
+      window.switchTab(tabName);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.backToWelcome = () => {
+      const welcome = document.getElementById('welcomeScreen');
+      const appShell = document.getElementById('appShell');
+      if (appShell) appShell.classList.add('hidden');
+      if (welcome) welcome.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Botón Entrar al Sistema (Portada)
+    document.getElementById('btnEnterSystem').addEventListener('click', () => {
+      if (state.isAdmin) {
+        enterApp('admin');
+      } else if (state.currentUserId) {
+        enterApp('resumen');
+      } else {
+        document.getElementById('loginUsuarioInput').value = '';
+        document.getElementById('loginPasswordInput').value = '';
+        document.getElementById('userLoginError').classList.add('hidden');
+        document.getElementById('userLoginModal').classList.remove('hidden');
+      }
+    });
+
+    // Manejo de foto INE (Cámara o Archivo)
+    async function handleIneFile(input) {
+      if (!input.files || !input.files[0]) return;
+      try {
+        state.pendingIneBase64 = await fileToBase64(input.files[0]);
+        document.getElementById('inePreviewImg').src = state.pendingIneBase64;
+        document.getElementById('inePreviewContainer').classList.remove('hidden');
+      } catch (err) {
+        showToast('Error al procesar la imagen de la INE.', 'error');
+      }
+    }
+    const regIneCamara = document.getElementById('regIneCamara');
+    const regIneArchivo = document.getElementById('regIneArchivo');
+    if (regIneCamara) regIneCamara.addEventListener('change', () => handleIneFile(regIneCamara));
+    if (regIneArchivo) regIneArchivo.addEventListener('change', () => handleIneFile(regIneArchivo));
+    const btnRemoveIne = document.getElementById('btnRemoveIne');
+    if (btnRemoveIne) {
+      btnRemoveIne.addEventListener('click', () => {
+        state.pendingIneBase64 = '';
+        if (regIneCamara) regIneCamara.value = '';
+        if (regIneArchivo) regIneArchivo.value = '';
+        document.getElementById('inePreviewContainer').classList.add('hidden');
+      });
+    }
+
+    // Envío del formulario de Registro -> abre modal de Carta Compromiso
+    const registerFormEl = document.getElementById('registerForm');
+    if (registerFormEl) {
+      registerFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const usuario = document.getElementById('regUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+        const password = document.getElementById('regPassword').value.trim();
+        const nombre = [
+          document.getElementById('regNombre').value.trim(),
+          document.getElementById('regApellidoPaterno').value.trim(),
+          document.getElementById('regApellidoMaterno').value.trim()
+        ].filter(Boolean).join(' ');
+        const correo = document.getElementById('regCorreo').value.trim();
+        const telefono = document.getElementById('regTelefono').value.trim();
+        const fechaNac = document.getElementById('regFechaNac').value;
+        const banco = document.getElementById('regBanco').value.trim();
+        const cuenta = document.getElementById('regCuenta').value.trim();
+        const titular = document.getElementById('regTitular').value.trim();
+
+        if (!state.pendingIneBase64) {
+          showToast('Por favor toma o sube la fotografía de tu INE de frente.', 'warning');
+          return;
+        }
+        const existsUser = state.participants.some(p => (p.usuario || '').toLowerCase() === usuario)
+          || state.waitlist.some(w => (w.usuario || '').toLowerCase() === usuario);
+        if (existsUser) {
+          showToast(`El usuario "${usuario}" ya está registrado. Elige otro.`, 'error');
+          return;
+        }
+
+        const parts = fechaNac.split('-');
+        const birthMonth = Number(parts[1]);
+        const birthDay = Number(parts[2]);
+        const count = state.participants.filter(p => Number(p.birthMonth) === birthMonth).length;
+
+        const payload = {
+          usuario,
+          password,
+          nombre,
+          correo,
+          telefono,
+          fechaNac,
+          birthMonth,
+          mesAsignado: birthMonth,
+          birthDay,
+          banco,
+          cuenta,
+          titular,
+          ineFoto: state.pendingIneBase64,
+          createdAt: Date.now(),
+          pagos: {},
+          entrega: { realizado: false, voucher: '' }
+        };
+
+        if (count >= 2) {
+          state.pendingWaitlistData = payload;
+          document.getElementById('waitlistModalMsg').textContent =
+            `El mes de ${MONTHS_ES[birthMonth - 1]} ya tiene 2 personas registradas. ¿Deseas quedar anotado en la Lista de Espera?`;
+          document.getElementById('waitlistModal').classList.remove('hidden');
+          return;
+        }
+
+        state.pendingRegistration = payload;
+        document.getElementById('compromisoTextoDinamico').textContent =
+          `Yo, ${nombre}, con usuario "${usuario}", solicito integrarme a la Tanda 2027 en el mes de ${MONTHS_ES[birthMonth - 1]} 2027.`;
+        document.getElementById('compromisoFirmaInput').value = '';
+        document.getElementById('compromisoModal').classList.remove('hidden');
+      });
+    }
+
+    // Firma de Carta Compromiso y guardado final
+    const compromisoSignForm = document.getElementById('compromisoSignForm');
+    if (compromisoSignForm) {
+      compromisoSignForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.pendingRegistration) return;
+        const firma = document.getElementById('compromisoFirmaInput').value.trim();
+        if (firma.length < 3) {
+          showToast('Escribe tu nombre completo para firmar el compromiso.', 'warning');
+          return;
+        }
+        const newRecord = {
+          ...state.pendingRegistration,
+          compromisoFirma: firma,
+          compromisoFecha: new Date().toISOString()
+        };
+        await saveParticipant(newRecord);
+        state.pendingRegistration = null;
+        state.pendingIneBase64 = '';
+        if (document.getElementById('inePreviewContainer')) {
+          document.getElementById('inePreviewContainer').classList.add('hidden');
+        }
+        if (registerFormEl) registerFormEl.reset();
+        if (monthStatusBanner) monthStatusBanner.classList.add('hidden');
+        window.closeModal('compromisoModal');
+        showToast('¡Registro completado y carta compromiso firmada!', 'success');
+        backToWelcome();
+      });
+    }
+
+    // Promote Waitlist to Participant in any available month (Admin)
+    window.promoteWaitlist = (id) => {
+      if (!state.isAdmin) return;
+      const w = state.waitlist.find(x => x.id === id);
+      if (!w) return;
+
+      const select = document.getElementById('promoteMonthSelect');
+      select.innerHTML = '';
+      let availableCount = 0;
+      for (let m = 1; m <= 12; m++) {
+        const count = state.participants.filter(p => Number(p.birthMonth) === m).length;
+        if (count < 2) {
+          availableCount++;
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = `${MONTHS_ES[m - 1]} 2027 (${count}/2 ocupados)`;
+          if (m === Number(w.birthMonth)) opt.selected = true;
+          select.appendChild(opt);
+        }
+      }
+
+      if (availableCount === 0) {
+        showToast('No hay meses libres disponibles (todos están 2/2).', 'warning');
+        return;
+      }
+
+      document.getElementById('promoteWaitlistId').value = w.id;
+      document.getElementById('promoteModalInfo').textContent =
+        `Selecciona el mes libre al que deseas promover a ${w.nombre} (solicitó originalmente ${MONTHS_ES[(w.birthMonth || 1) - 1]}):`;
+      document.getElementById('promoteModal').classList.remove('hidden');
+    };
+
+    document.getElementById('promoteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+      const id = document.getElementById('promoteWaitlistId').value;
+      const targetMonth = Number(document.getElementById('promoteMonthSelect').value);
+      const w = state.waitlist.find(x => x.id === id);
+      if (!w) return;
+
+      const count = state.participants.filter(p => Number(p.birthMonth) === targetMonth).length;
+      if (count >= 2) {
+        showToast(`El mes de ${MONTHS_ES[targetMonth - 1]} ya no tiene cupo.`, 'warning');
+        return;
+      }
+
+      await saveParticipant({
+        ...w,
+        birthMonth: targetMonth,
+        mesAsignado: targetMonth,
+        createdAt: Date.now(),
+        pagos: {},
+        entrega: { realizado: false, voucher: '' }
+      });
+      await removeWaitlistEntry(id);
+      window.closeModal('promoteModal');
+      showToast(`${w.nombre} fue promovido a ${MONTHS_ES[targetMonth - 1]} 2027.`, 'success');
+    });
+
+    // Edit Participant (Admin Only)
+    window.openEditParticipant = (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+
+      const mesSelect = document.getElementById('editPartMes');
+      mesSelect.innerHTML = '';
+      for (let m = 1; m <= 12; m++) {
+        const count = state.participants.filter(x => Number(x.birthMonth) === m && x.id !== p.id).length;
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = `${MONTHS_ES[m - 1]} 2027 (${count}/2 otros)`;
+        if (m === Number(p.birthMonth)) opt.selected = true;
+        mesSelect.appendChild(opt);
+      }
+
+      document.getElementById('editPartId').value = p.id;
+      document.getElementById('editPartNombre').value = p.nombre || '';
+      document.getElementById('editPartUsuario').value = p.usuario || '';
+      document.getElementById('editPartPassword').value = p.password || '';
+      document.getElementById('editPartTelefono').value = p.telefono || '';
+      document.getElementById('editPartCorreo').value = p.correo || '';
+      document.getElementById('editPartFechaNac').value = p.fechaNac || '';
+      document.getElementById('editPartBanco').value = p.banco || '';
+      document.getElementById('editPartCuenta').value = p.cuenta || '';
+      document.getElementById('editPartTitular').value = p.titular || '';
+      document.getElementById('editParticipantModal').classList.remove('hidden');
+    };
+
+    document.getElementById('editParticipantForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+      const id = document.getElementById('editPartId').value;
+      const p = state.participants.find(x => x.id === id);
+      if (!p) return;
+
+      const newMonth = Number(document.getElementById('editPartMes').value);
+      const othersInMonth = state.participants.filter(x => Number(x.birthMonth) === newMonth && x.id !== id).length;
+      if (othersInMonth >= 2) {
+        showToast(`El mes de ${MONTHS_ES[newMonth - 1]} ya tiene 2 personas.`, 'warning');
+        return;
+      }
+
+      const newUsuario = document.getElementById('editPartUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+      const duplicateUser = state.participants.some(x => x.id !== id && (x.usuario || '').toLowerCase() === newUsuario);
+      if (duplicateUser) {
+        showToast(`El usuario "${newUsuario}" ya está en uso por otro participante.`, 'error');
+        return;
+      }
+
+      const newFechaNac = document.getElementById('editPartFechaNac').value;
+      const parts = newFechaNac.split('-');
+      const newBirthDay = Number(parts[2]) || p.birthDay;
+
+      const updated = {
+        ...p,
+        nombre: document.getElementById('editPartNombre').value.trim(),
+        usuario: newUsuario,
+        password: document.getElementById('editPartPassword').value.trim(),
+        telefono: document.getElementById('editPartTelefono').value.trim(),
+        correo: document.getElementById('editPartCorreo').value.trim(),
+        fechaNac: newFechaNac,
+        birthMonth: newMonth,
+        mesAsignado: newMonth,
+        birthDay: newBirthDay,
+        banco: document.getElementById('editPartBanco').value.trim(),
+        cuenta: document.getElementById('editPartCuenta').value.trim(),
+        titular: document.getElementById('editPartTitular').value.trim()
+      };
+
+      await saveParticipant(updated);
+      window.closeModal('editParticipantModal');
+      showToast(`Información de ${updated.nombre} actualizada.`, 'success');
+    });
+    document.getElementById('btnGoRegister').addEventListener('click', () => enterApp('registro'));
+    document.getElementById('btnBackWelcome').addEventListener('click', backToWelcome);
+
+    // User Login Form
+    document.getElementById('userLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const usuario = document.getElementById('loginUsuarioInput').value.trim().toLowerCase().replace(/\s+/g, '');
+      const password = document.getElementById('loginPasswordInput').value;
+      const found = state.participants.find(p => (p.usuario || '').toLowerCase() === usuario && p.password === password);
+      if (!found) {
+        document.getElementById('userLoginError').classList.remove('hidden');
+        return;
+      }
+      state.isAdmin = false;
+      state.currentUserId = found.id;
+      window.closeModal('userLoginModal');
+      updateRoleUI();
+      enterApp('resumen');
+      showToast(`Bienvenido, ${found.nombre}.`, 'success');
+    });
+
+    window.logoutUser = () => {
+      state.currentUserId = null;
+      updateRoleUI();
+      backToWelcome();
+      showToast('Sesión cerrada correctamente.', 'info');
+    };
+
+    window.openChangePasswordModal = () => {
+      document.getElementById('currPassInput').value = '';
+      document.getElementById('newPassInput').value = '';
+      document.getElementById('changePassError').classList.add('hidden');
+      document.getElementById('changePasswordModal').classList.remove('hidden');
+    };
+
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const curr = document.getElementById('currPassInput').value;
+      const next = document.getElementById('newPassInput').value.trim();
+      const errEl = document.getElementById('changePassError');
+      const user = state.participants.find(p => p.id === state.currentUserId);
+      if (!user) return;
+      if (user.password !== curr) {
+        errEl.textContent = 'La contraseña actual es incorrecta.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (next.length < 4) {
+        errEl.textContent = 'La nueva contraseña debe tener al menos 4 caracteres.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      user.password = next;
+      if (useCloud && db) {
+        await db.ref(`${DB_ROOT}/participantes/${user.id}/password`).set(next);
+      }
+      window.closeModal('changePasswordModal');
+      showToast('Contraseña actualizada correctamente.', 'success');
+      renderAll();
+    });
+
+    // Normalizar campo de usuario en registro (minúsculas sin espacios)
+    const regUsuarioEl = document.getElementById('regUsuario');
+    if (regUsuarioEl) {
+      regUsuarioEl.addEventListener('input', (e) => {
+        e.target.value = e.target.value.toLowerCase().replace(/\s+/g, '');
+      });
+    }
+
+    // Helper: Format Currency MXN
+    function formatMXN(num) {
+      return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(num || 0);
+    }
+
+    // Helper: Toast Notification
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-navy-900 text-white',
+        warning: 'bg-amber-500 text-navy-950'
+      };
+      div.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 fade-in`;
+      div.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${msg}</span>`;
+      container.appendChild(div);
+      setTimeout(() => div.remove(), 3500);
+    }
+    // Compress image or convert PDF (first page) using <canvas> to base64 JPEG
+    function fileToBase64(file) {
+      return new Promise(async (resolve, reject) => {
+        const isPdf = file.type === 'application/pdf' || (file.name && file.name.toLowerCase().endsWith('.pdf'));
+
+        if (isPdf) {
+          try {
+            if (typeof pdfjsLib === 'undefined') {
+              reject(new Error('PDF.js no está disponible.'));
+              return;
+            }
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const page = await pdf.getPage(1);
+            const initialViewport = page.getViewport({ scale: 1.5 });
+            const maxDim = 1000;
+            let scale = 1.5;
+            if (initialViewport.width > maxDim || initialViewport.height > maxDim) {
+              scale = Math.min(maxDim / (initialViewport.width / 1.5), maxDim / (initialViewport.height / 1.5));
+            }
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
+            const ctx = canvas.getContext('2d');
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          } catch (err) {
+            reject(err);
+          }
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Helper: leer archivo original en Base64 (sin comprimir) con límite de seguridad de 2 MB
+    function readRawFile(file, maxBytes = 2 * 1024 * 1024) {
+      return new Promise((resolve, reject) => {
+        if (file.size > maxBytes) {
+          reject(new Error('El archivo supera el límite de 2 MB.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => resolve({ dataUrl: e.target.result, name: file.name || 'comprobante', type: file.type || '' });
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Helper: descargar un DataURL como archivo original
+    function triggerDownload(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename || 'comprobante';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // Global modal helpers
+    window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+    let currentOriginalDownload = null;
+    const btnDownloadOriginal = document.getElementById('btnDownloadOriginal');
+    if (btnDownloadOriginal) {
+      btnDownloadOriginal.addEventListener('click', () => {
+        if (currentOriginalDownload && currentOriginalDownload.dataUrl) {
+          triggerDownload(currentOriginalDownload.dataUrl, currentOriginalDownload.name);
+        }
+      });
+    }
+    window.openVoucher = (title, src, originalDataUrl = '', originalName = '') => {
+      document.getElementById('voucherModalTitle').textContent = title;
+      document.getElementById('voucherModalImg').src = src;
+      if (btnDownloadOriginal) {
+        if (state.isAdmin && originalDataUrl) {
+          currentOriginalDownload = { dataUrl: originalDataUrl, name: originalName || `${title}.bin` };
+          btnDownloadOriginal.classList.remove('hidden');
+        } else {
+          currentOriginalDownload = null;
+          btnDownloadOriginal.classList.add('hidden');
+        }
+      }
+      document.getElementById('voucherModal').classList.remove('hidden');
+    };
+
+    // Tab switching
+    window.switchTab = (tabName) => {
+      if (tabName === 'admin' && !state.isAdmin) return;
+      if (tabName === 'pagos' && !state.isAdmin && !state.currentUserId) return;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === tabName) {
+          b.classList.add('tab-active');
+          b.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          b.classList.remove('tab-active');
+          b.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
+    });
+
+    // Admin Auth
+    const adminAuthBtn = document.getElementById('adminAuthBtn');
+    const roleBadge = document.getElementById('roleBadge');
+    const adminTabBtn = document.getElementById('adminTabBtn');
+
+    adminAuthBtn.addEventListener('click', () => {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        updateRoleUI();
+        window.switchTab('resumen');
+        showToast('Sesión de administrador cerrada.', 'info');
+      } else {
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('adminLoginError').classList.add('hidden');
+        document.getElementById('adminLoginModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
+      }
+    });
+
+    document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('adminLoginForm') ? document.getElementById('adminPasswordInput').value.trim() : '';
+      if (val === currentAdminPass || val === currentSuperAdminPass) {
+        state.isAdmin = true;
+        window.closeModal('adminLoginModal');
+        updateRoleUI();
+        // Si inició sesión desde la pantalla de bienvenida, entrar directo al panel de administración
+        const welcomeEl = document.getElementById('welcomeScreen');
+        if (welcomeEl && !welcomeEl.classList.contains('hidden')) {
+          enterApp('admin');
+        }
+        showToast('Modo Administrador activado.', 'success');
+      } else {
+        document.getElementById('adminLoginError').classList.remove('hidden');
+      }
+    });
+
+    function updateRoleUI() {
+      const welcomeAdminBtnText = document.getElementById('btnWelcomeAdminText');
+      const resumenTabBtn = document.getElementById('resumenTabBtn');
+      const registroTabBtn = document.getElementById('registroTabBtn');
+      const pagosTabBtn = document.getElementById('pagosTabBtn');
+      const tabResumenLabel = document.getElementById('tabResumenLabel');
+      const adminResumenSection = document.getElementById('adminResumenSection');
+      const userPortalSection = document.getElementById('userPortalSection');
+
+      if (state.isAdmin) {
+        roleBadge.classList.remove('hidden');
+        adminAuthBtn.classList.remove('hidden');
+        roleBadge.innerHTML = '<i class="fa-solid fa-shield-halved text-amber-300"></i> Administrador';
+        roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/50';
+        adminAuthBtn.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i><span>Salir de Admin</span>';
+        adminAuthBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-rose-500 hover:bg-rose-400 text-white transition shadow-md cursor-pointer';
+        resumenTabBtn.classList.remove('hidden');
+        adminTabBtn.classList.remove('hidden');
+        registroTabBtn.classList.remove('hidden');
+        pagosTabBtn.classList.remove('hidden');
+        tabResumenLabel.textContent = 'Resumen / Cobros';
+        adminResumenSection.classList.remove('hidden');
+        userPortalSection.classList.add('hidden');
+        if (welcomeAdminBtnText) welcomeAdminBtnText.textContent = 'Entrar como Administrador';
+      } else if (state.currentUserId) {
+        const u = state.participants.find(x => x.id === state.currentUserId);
+        roleBadge.classList.remove('hidden');
+        adminAuthBtn.classList.remove('hidden');
+        roleBadge.innerHTML = `<i class="fa-solid fa-user text-emerald-300"></i> ${u ? u.usuario : 'Usuario'}`;
+        roleBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50';
+        adminAuthBtn.innerHTML = '<i class="fa-solid fa-lock"></i><span>Modo Administrador</span>';
+        adminAuthBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950 transition shadow-md cursor-pointer';
+        resumenTabBtn.classList.remove('hidden');
+        adminTabBtn.classList.add('hidden');
+        registroTabBtn.classList.add('hidden');
+        pagosTabBtn.classList.add('hidden');
+        tabResumenLabel.textContent = 'Mi Portal';
+        adminResumenSection.classList.add('hidden');
+        userPortalSection.classList.remove('hidden');
+        if (welcomeAdminBtnText) welcomeAdminBtnText.textContent = 'Acceso Administrador';
+      } else {
+        // En la pantalla de Registro (sin sesión), ocultar Mi Portal, Pagos y Vouchers, Vista Pública y Modo Administrador
+        roleBadge.classList.add('hidden');
+        adminAuthBtn.classList.add('hidden');
+        resumenTabBtn.classList.add('hidden');
+        adminTabBtn.classList.add('hidden');
+        registroTabBtn.classList.remove('hidden');
+        pagosTabBtn.classList.add('hidden');
+        adminResumenSection.classList.add('hidden');
+        userPortalSection.classList.add('hidden');
+        if (welcomeAdminBtnText) welcomeAdminBtnText.textContent = 'Acceso Administrador';
+      }
+      renderAll();
+    }
+
+    // Period selector setup
+    const periodoSelect = document.getElementById('periodoSelect');
+    if (periodoSelect) {
+      PERIODOS.forEach(per => {
+        const opt = document.createElement('option');
+        opt.value = per.id;
+        opt.textContent = per.label;
+        periodoSelect.appendChild(opt);
+      });
+      periodoSelect.addEventListener('change', (e) => {
+        state.selectedPeriodo = e.target.value;
+        if (typeof renderPagos === 'function') renderPagos();
+      });
+    }
+
+    // Real-time month availability check in Registration
+    const regFechaNac = document.getElementById('regFechaNac');
+    const monthStatusBanner = document.getElementById('monthStatusBanner');
+    if (regFechaNac && monthStatusBanner) {
+      regFechaNac.addEventListener('change', () => {
+        if (!regFechaNac.value) {
+          monthStatusBanner.classList.add('hidden');
+          return;
+        }
+        const parts = regFechaNac.value.split('-');
+        const month = Number(parts[1]);
+        const day = Number(parts[2]);
+        const count = state.participants.filter(p => Number(p.birthMonth) === month).length;
+
+        monthStatusBanner.classList.remove('hidden');
+        const icon = document.getElementById('monthStatusIcon');
+        const title = document.getElementById('monthStatusTitle');
+        const desc = document.getElementById('monthStatusDesc');
+
+        if (count >= 2) {
+          monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-amber-50 border-amber-300 text-amber-900';
+          icon.className = 'fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-lg';
+          title.textContent = `${MONTHS_ES[month - 1]} está lleno (2/2)`;
+          desc.textContent = 'Al enviar el formulario podrás elegir anotarte en la Lista de Espera.';
+        } else {
+          const estDay = day <= 15 ? 13 : 28;
+          monthStatusBanner.className = 'rounded-xl p-4 border text-sm flex items-start gap-3 bg-emerald-50 border-emerald-300 text-emerald-900';
+          icon.className = 'fa-solid fa-circle-check text-emerald-600 mt-0.5 text-lg';
+          title.textContent = `Cupo disponible en ${MONTHS_ES[month - 1]} (${count}/2)`;
+          desc.textContent = `Día estimado de cobro: ${estDay} de ${MONTHS_ES[month - 1]} 2027 (sujeto a orden de registro en caso de empate).`;
+        }
+      });
+    }
+
+    // Confirm Waitlist
+    document.getElementById('confirmWaitlistBtn').addEventListener('click', async () => {
+      if (!state.pendingWaitlistData) return;
+      const entry = {
+        ...state.pendingWaitlistData,
+        ineFoto: state.pendingWaitlistData.ineFoto || state.pendingIneBase64 || ''
+      };
+      await saveWaitlistEntry(entry);
+      const name = entry.nombre;
+      state.pendingWaitlistData = null;
+      state.pendingIneBase64 = '';
+      if (document.getElementById('inePreviewContainer')) {
+        document.getElementById('inePreviewContainer').classList.add('hidden');
+      }
+      window.closeModal('waitlistModal');
+      document.getElementById('registerForm').reset();
+      monthStatusBanner.classList.add('hidden');
+      showToast(`${name} fue agregado a la lista de espera con su INE guardada.`, 'info');
+      backToWelcome();
+    });
+
+    // Copiar número de tarjeta BanCoppel
+    window.copyBanCoppel = () => {
+      const temp = document.createElement('input');
+      temp.value = '4169160636445141';
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Número de tarjeta BanCoppel copiado: 4169 1606 3644 5141', 'success');
+    };
+
+    // Upload Abono Voucher (Usuario desde Mi Portal)
+    window.uploadUserVoucher = async (periodoId, input) => {
+      if (!state.currentUserId || !input.files || !input.files[0]) return;
+      try {
+        const file = input.files[0];
+        const [base64, raw] = await Promise.all([
+          fileToBase64(file),
+          readRawFile(file)
+        ]);
+        const p = state.participants.find(x => x.id === state.currentUserId);
+        if (!p) return;
+        const curr = (p.pagos && p.pagos[periodoId]) || { pagado: false, voucher: '' };
+        const updated = { ...curr, voucher: base64, voucherOriginal: raw.dataUrl, voucherName: raw.name };
+        await savePagoPeriodo(p.id, periodoId, updated);
+        showToast('Voucher subido correctamente. Queda en revisión del Administrador.', 'success');
+      } catch (e) {
+        showToast(e && e.message ? e.message : 'Error al cargar el comprobante.', 'error');
+      } finally {
+        input.value = '';
+      }
+    };
+
+    // Toggle Estado de Abono (Admin: Pendiente <-> Pagado)
+    window.togglePago = async (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
+      const updated = { ...curr, pagado: !curr.pagado, fechaPago: new Date().toISOString() };
+      await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
+      showToast(`Abono de ${p.nombre} marcado como ${updated.pagado ? 'PAGADO' : 'PENDIENTE'}.`, 'success');
+    };
+
+    // Upload Abono Voucher (Admin)
+    window.uploadAbonoVoucher = async (participantId, input) => {
+      if (!state.isAdmin || !input.files || !input.files[0]) return;
+      try {
+        const file = input.files[0];
+        const [base64, raw] = await Promise.all([
+          fileToBase64(file),
+          readRawFile(file)
+        ]);
+        const p = state.participants.find(x => x.id === participantId);
+        if (!p) return;
+        const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: true, voucher: '' };
+        const updated = { ...curr, pagado: true, voucher: base64, voucherOriginal: raw.dataUrl, voucherName: raw.name };
+        await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
+        showToast(`Voucher de abono y archivo original guardados para ${p.nombre}.`, 'success');
+      } catch (e) {
+        showToast(e && e.message ? e.message : 'Error al cargar el archivo.', 'error');
+      } finally {
+        input.value = '';
+      }
+    };
+    // Upload Entrega Voucher
+    window.uploadEntregaVoucher = async (participantId, input) => {
+      if (!state.isAdmin || !input.files || !input.files[0]) return;
+      try {
+        const file = input.files[0];
+        const [base64, raw] = await Promise.all([
+          fileToBase64(file),
+          readRawFile(file)
+        ]);
+        const p = state.participants.find(x => x.id === participantId);
+        if (!p) return;
+        if (!p.entrega) p.entrega = { realizado: true, voucher: '' };
+        p.entrega.realizado = true;
+        p.entrega.voucher = base64;
+        p.entrega.voucherOriginal = raw.dataUrl;
+        p.entrega.voucherName = raw.name;
+        await saveParticipant(p);
+        showToast(`Voucher de entrega y archivo original subidos para ${p.nombre}.`, 'success');
+      } catch (e) {
+        showToast(e && e.message ? e.message : 'Error al cargar el archivo.', 'error');
+      } finally {
+        input.value = '';
+      }
+    };
+
+    // RENDER FUNCTIONS
+    function renderKPIs() {
+      const cfgInput = document.getElementById('configMontoInput');
+      if (cfgInput && document.activeElement !== cfgInput) {
+        cfgInput.value = state.montoAbono;
+      }
+    }
+
+    function renderResumen() {
+      const tbody = document.getElementById('resumenTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const emptyHint = document.getElementById('emptyHintResumen');
+      const rows = [];
+      for (let m = 1; m <= 12; m++) {
+        getMonthSlots(m).forEach(member => rows.push(member));
+      }
+
+      if (emptyHint) {
+        emptyHint.classList.toggle('hidden', rows.length > 0);
+      }
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">No hay participantes registrados aún.</td></tr>`;
+        return;
+      }
+
+      rows.forEach(p => {
+        const paidCount = countPaid(p);
+        const acumulado = paidCount * state.montoAbono;
+        const entregado = Boolean(p.entrega && p.entrega.realizado);
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-semibold text-navy-900">${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</td>
+          <td class="py-3 px-4 font-medium text-slate-800">${p.nombre}</td>
+          <td class="py-3 px-4 text-slate-600">${p.assignedDay} de ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</td>
+          <td class="py-3 px-4 text-center font-bold text-emerald-700">${paidCount} / 23</td>
+          <td class="py-3 px-4 text-right font-bold text-navy-900">${formatMXN(acumulado)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${entregado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${entregado ? 'Entregada' : 'Pendiente'}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.openVoucherByRef = (participantId, kind, periodoId) => {
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      if (kind === 'entrega') {
+        const ent = p.entrega || {};
+        window.openVoucher(
+          `Voucher Entrega - ${p.nombre}`,
+          ent.voucher || '',
+          ent.voucherOriginal || '',
+          ent.voucherName || ''
+        );
+      } else {
+        const per = PERIODOS.find(x => x.id === periodoId) || PERIODOS[0];
+        const info = (p.pagos && p.pagos[periodoId]) || {};
+        window.openVoucher(
+          `Voucher Abono - ${p.nombre} (${per.label})`,
+          info.voucher || '',
+          info.voucherOriginal || '',
+          info.voucherName || ''
+        );
+      }
+    };
+
+    function renderPagos() {
+      const tbody = document.getElementById('pagosTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const sorted = [];
+      for (let m = 1; m <= 12; m++) {
+        getMonthSlots(m).forEach(member => sorted.push(member));
+      }
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Sin participantes registrados.</td></tr>`;
+        return;
+      }
+
+      const periodoObj = PERIODOS.find(x => x.id === state.selectedPeriodo) || PERIODOS[0];
+
+      sorted.forEach(p => {
+        const pagoInfo = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
+        const entregado = Boolean(p.entrega && p.entrega.realizado);
+        const voucherEntrega = (p.entrega && p.entrega.voucher) || '';
+        const safeName = (p.nombre || '').replace(/'/g, '');
+        const isExempt = getExemptPeriodoId(p) === state.selectedPeriodo;
+
+        const tr = document.createElement('tr');
+        tr.className = isExempt ? 'bg-indigo-50/40' : 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-800">${p.nombre}</div>
+            <div class="text-xs text-slate-500">Cobra: ${p.assignedDay} de ${MONTHS_ES[p.birthMonth - 1]} 2027</div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800" title="No paga porque cobra la siguiente quincena"><i class="fa-solid fa-gift mr-1"></i>Exento (cobra sig.)</span>`
+              : `<button type="button" onclick="togglePago('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${pagoInfo.pagado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+                  ${pagoInfo.pagado ? '<i class="fa-solid fa-check mr-1"></i>Pagado' : '<i class="fa-regular fa-clock mr-1"></i>Pendiente'}
+                </button>`
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<span class="text-xs text-indigo-600 font-medium">No aplica</span>`
+              : `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                  ${pagoInfo.voucher
+                    ? `<button type="button" onclick="openVoucherByRef('${p.id}', 'abono', '${state.selectedPeriodo}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                    : ''
+                  }
+                  <label class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-solid fa-upload"></i> ${pagoInfo.voucher ? 'Cambiar' : 'Subir'}
+                    <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" onchange="uploadAbonoVoucher('${p.id}', this)" />
+                  </label>
+                </div>`
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<button type="button" onclick="toggleEntrega('${p.id}')" class="px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${entregado ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                  ${entregado ? '<i class="fa-solid fa-check-double mr-1"></i>Entregada' : 'Pendiente'}
+                </button>`
+              : `<span class="text-xs text-slate-400">Solo exento</span>`
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${isExempt
+              ? `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                  ${voucherEntrega
+                    ? `<button type="button" onclick="openVoucherByRef('${p.id}', 'entrega', '')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                    : ''
+                  }
+                  <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                    <i class="fa-solid fa-upload"></i> ${voucherEntrega ? 'Cambiar' : 'Subir'}
+                    <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" onchange="uploadEntregaVoucher('${p.id}', this)" />
+                  </label>
+                </div>`
+              : `<span class="text-xs text-slate-400">No aplica</span>`
+            }
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAdmin() {
+      const bankTbody = document.getElementById('adminBankTableBody');
+      if (bankTbody) {
+        bankTbody.innerHTML = '';
+        const sorted = [];
+        for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(s => sorted.push(s));
+        if (sorted.length === 0) {
+          bankTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">No hay participantes registrados aún.</td></tr>`;
+        } else {
+          sorted.forEach(p => {
+            const safeName = (p.nombre || '').replace(/'/g, '');
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50';
+            tr.innerHTML = `
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-800">${p.nombre}</div>
+                <div class="text-xs text-slate-500">${p.telefono || ''} • ${p.correo || ''}</div>
+              </td>
+              <td class="py-3 px-4 text-xs font-mono">
+                <div class="font-bold text-navy-900">${p.usuario || '-'}</div>
+                <div class="text-slate-500">${p.password || '-'}</div>
+              </td>
+              <td class="py-3 px-4 text-xs text-slate-700">${MONTHS_ES[(p.birthMonth || 1) - 1]} • Día ${p.assignedDay}</td>
+              <td class="py-3 px-4 text-xs text-slate-700">${p.banco || '-'}</td>
+              <td class="py-3 px-4 text-xs font-mono text-slate-700">${p.cuenta || '-'}</td>
+              <td class="py-3 px-4 text-xs text-slate-700">${p.titular || '-'}</td>
+              <td class="py-3 px-4 text-center">
+                <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
+                  ${p.ineFoto
+                    ? `<button type="button" onclick="openVoucher('INE - ${safeName}', '${p.ineFoto}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver INE"><i class="fa-solid fa-id-card"></i></button>`
+                    : ''
+                  }
+                  <label class="px-2 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1" title="${p.ineFoto ? 'Cambiar INE' : 'Subir INE'}">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                    <input type="file" accept="image/*" class="hidden" onchange="adminUploadIne('${p.id}', this)" />
+                  </label>
+                  <button type="button" onclick="openPrintCompromiso('${p.id}')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold cursor-pointer" title="Ver / Imprimir Carta Compromiso"><i class="fa-solid fa-file-signature"></i></button>
+                  <button type="button" onclick="openEditParticipant('${p.id}')" class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer" title="Editar información"><i class="fa-solid fa-pen-to-square"></i></button>
+                  <button type="button" onclick="deleteParticipantById('${p.id}', '${safeName}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            `;
+            bankTbody.appendChild(tr);
+          });
+        }
+      }
+
+      const waitTbody = document.getElementById('waitlistTableBody');
+      if (waitTbody) {
+        waitTbody.innerHTML = '';
+        if (state.waitlist.length === 0) {
+          waitTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">No hay personas en lista de espera.</td></tr>`;
+        } else {
+          state.waitlist.forEach(w => {
+            const safeWName = (w.nombre || '').replace(/'/g, '');
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50';
+            tr.innerHTML = `
+              <td class="py-3 px-4 font-semibold text-slate-800">${w.nombre}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${w.telefono || ''}<br/>${w.correo || ''}</td>
+              <td class="py-3 px-4 text-xs font-semibold text-amber-700">${MONTHS_ES[(w.birthMonth || 1) - 1]}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${w.banco || '-'} • <span class="font-mono">${w.cuenta || '-'}</span></td>
+              <td class="py-3 px-4 text-center">
+                <div class="inline-flex items-center gap-1.5">
+                  ${w.ineFoto
+                    ? `<button type="button" onclick="openVoucher('INE (Lista de Espera) - ${safeWName}', '${w.ineFoto}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer" title="Ver INE"><i class="fa-solid fa-id-card"></i></button>`
+                    : ''
+                  }
+                  <button type="button" onclick="promoteWaitlist('${w.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer">Promover</button>
+                  <button type="button" onclick="deleteWaitlistById('${w.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </td>
+            `;
+            waitTbody.appendChild(tr);
+          });
+        }
+      }
+    }
+
+    function renderUserPortal() {
+      if (!state.currentUserId) return;
+      const user = state.participants.find(x => x.id === state.currentUserId);
+      if (!user) return;
+
+      const slots = getMonthSlots(Number(user.birthMonth));
+      const userSlot = slots.find(s => s.id === user.id) || { ...user, assignedDay: Number(user.birthDay) <= 15 ? 15 : DAYS_IN_MONTH_2027[user.birthMonth - 1] };
+
+      document.getElementById('portalUserName').textContent = user.nombre;
+      document.getElementById('portalUsername').textContent = user.usuario || '-';
+      document.getElementById('portalPayDate').textContent = `${userSlot.assignedDay} de ${MONTHS_ES[user.birthMonth - 1]} 2027`;
+      document.getElementById('portalMonthLabel').textContent = `Mes asignado: ${MONTHS_ES[user.birthMonth - 1]}`;
+
+      const paidCount = countPaid(user);
+      document.getElementById('portalPaidCount').textContent = `${paidCount} / 23`;
+      document.getElementById('portalAbonoUnit').textContent = formatMXN(state.montoAbono);
+
+      // Calcular el acumulado depositado para el siguiente pago (próxima persona que le corresponde cobrar)
+      const allOrdered = [];
+      for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(s => allOrdered.push(s));
+      const nextReceiver = allOrdered.find(p => !(p.entrega && p.entrega.realizado)) || null;
+      const targetPeriodoId = nextReceiver ? getExemptPeriodoId(nextReceiver) : null;
+      let totalDepositadoPeriodo = 0;
+      let pagadosPeriodo = 0;
+      if (targetPeriodoId) {
+        allOrdered.forEach(p => {
+          if (getExemptPeriodoId(p) === targetPeriodoId) return;
+          if (p.pagos && p.pagos[targetPeriodoId] && p.pagos[targetPeriodoId].pagado) {
+            pagadosPeriodo++;
+            totalDepositadoPeriodo += state.montoAbono;
+          }
+        });
+      }
+      const metaPeriodo = Math.max(0, allOrdered.length - 1) * state.montoAbono;
+      document.getElementById('portalAccumulated').textContent = formatMXN(totalDepositadoPeriodo);
+      const subEl = document.getElementById('portalAccumulatedSub');
+      if (subEl) {
+        if (nextReceiver) {
+          subEl.innerHTML = `${pagadosPeriodo}/${Math.max(0, allOrdered.length - 1)} pagados • Meta: <span class="font-semibold text-navy-900">${formatMXN(metaPeriodo)}</span><br/><span class="text-[11px] text-emerald-700 font-semibold">Próximo: ${nextReceiver.assignedDay} ${MONTHS_ES[nextReceiver.birthMonth - 1]}</span>`;
+        } else {
+          subEl.textContent = 'Todas las entregas completadas';
+        }
+      }
+
+      const entregado = Boolean(user.entrega && user.entrega.realizado);
+      document.getElementById('portalDeliveryStatus').innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${entregado ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+          <i class="fa-solid ${entregado ? 'fa-circle-check' : 'fa-clock'}"></i>
+          ${entregado ? 'Entrega Realizada' : 'Pendiente de Entrega'}
+        </span>
+      `;
+
+      const tbody = document.getElementById('portalPaymentsBody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        const exemptId = getExemptPeriodoId(user);
+        PERIODOS.forEach((per, idx) => {
+          const info = (user.pagos && user.pagos[per.id]) || { pagado: false, voucher: '' };
+          const hasVoucher = Boolean(info.voucher);
+          const isExempt = per.id === exemptId;
+          let estadoBadge = '';
+          if (isExempt) {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-gift mr-1"></i>Exento (cobras sig.)</span>`;
+          } else if (info.pagado) {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check mr-1"></i>Pagado</span>`;
+          } else if (hasVoucher) {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800"><i class="fa-solid fa-hourglass-half mr-1"></i>En revisión</span>`;
+          } else {
+            estadoBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i class="fa-regular fa-clock mr-1"></i>Pendiente</span>`;
+          }
+
+          const tr = document.createElement('tr');
+          tr.className = isExempt ? 'bg-indigo-50/40' : 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-3 px-4 text-xs font-semibold text-slate-500">${idx + 1}</td>
+            <td class="py-3 px-4 font-medium text-slate-800">${per.label}</td>
+            <td class="py-3 px-4 text-center">${estadoBadge}</td>
+            <td class="py-3 px-4 text-center">
+              ${isExempt
+                ? `<span class="text-xs text-indigo-600 font-medium">No pagas este abono</span>`
+                : `<div class="inline-flex items-center justify-center gap-1.5 flex-wrap">
+                    ${hasVoucher
+                      ? `<button type="button" onclick="openVoucher('Mi Voucher - ${per.label}', '${info.voucher}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-image mr-1"></i>Ver</button>`
+                      : ''
+                    }
+                    <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1">
+                      <i class="fa-solid fa-upload"></i> ${hasVoucher ? 'Cambiar' : 'Subir Voucher'}
+                      <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" onchange="uploadUserVoucher('${per.id}', this)" />
+                    </label>
+                  </div>`
+              }
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Matriz compacta (10pt) de todos los participantes
+      const mHead = document.getElementById('portalAllMatrixHead');
+      const mBody = document.getElementById('portalAllMatrixBody');
+      if (mHead && mBody) {
+        mHead.innerHTML = `
+          <tr>
+            <th class="sticky left-0 z-10 bg-slate-50 border-r border-slate-200 font-bold text-navy-900">Participante</th>
+            <th class="font-semibold text-center">Mes / Turno</th>
+            <th class="font-semibold text-center">Total</th>
+            ${PERIODOS.map((per, i) => `<th class="font-semibold text-center" title="${per.label}">${i + 1}</th>`).join('')}
+          </tr>
+        `;
+        mBody.innerHTML = '';
+        const allSorted = [];
+        for (let m = 1; m <= 12; m++) getMonthSlots(m).forEach(s => allSorted.push(s));
+        allSorted.forEach((p, idx) => {
+          const isMe = p.id === user.id;
+          const pCount = countPaid(p);
+          const turnoLabel = p.assignedDay === 13 ? '1er pago (13)' : '2do pago (28)';
+          const exemptId = getExemptPeriodoId(p);
+          const tr = document.createElement('tr');
+          tr.className = isMe ? 'bg-emerald-50/60 font-semibold' : 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="sticky left-0 z-10 ${isMe ? 'bg-emerald-50' : 'bg-white'} border-r border-slate-200 font-medium text-slate-800">${p.nombre}</td>
+            <td class="text-center text-slate-600">${MONTHS_ES[p.birthMonth - 1].slice(0, 3)} • ${turnoLabel}</td>
+            <td class="text-center font-bold text-emerald-700">${pCount}/23</td>
+            ${PERIODOS.map(per => {
+              if (per.id === exemptId) {
+                return `<td class="text-center font-bold text-indigo-600" title="Exento (cobra la siguiente quincena)">E</td>`;
+              }
+              const paid = Boolean(p.pagos && p.pagos[per.id] && p.pagos[per.id].pagado);
+              return `<td class="text-center font-bold ${paid ? 'text-emerald-600' : 'text-slate-300'}">${paid ? '✓' : '•'}</td>`;
+            }).join('')}
+          `;
+          mBody.appendChild(tr);
+        });
+      }
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderResumen();
+      renderPagos();
+      renderAdmin();
+      renderUserPortal();
+    }
+
+    // Boot
+    updateRoleUI();
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
