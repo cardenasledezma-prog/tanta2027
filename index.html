@@ -119,7 +119,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Sistema sincronizado en tiempo real con Firebase Realtime Database
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.4
       </p>
     </div>
   </div>
@@ -1058,6 +1058,20 @@
           if (snap.exists() && snap.val()) currentSuperAdminPass = String(snap.val());
         });
 
+        // Leer el nombre oficial de esta tanda desde tandas_index y mostrarlo en pantalla
+        db.ref(`tandas_index/${URL_TANDA_ID}/nombre`).on('value', (snap) => {
+          const tandaNombre = snap.exists() && snap.val() ? String(snap.val()) : 'Control de Tanda 2027';
+          document.title = tandaNombre;
+          const welcomeTitle = document.querySelector('#welcomeScreen h1');
+          const headerTitle = document.querySelector('header h1');
+          const regTitle = document.querySelector('#tab-registro h2');
+          if (welcomeTitle) welcomeTitle.textContent = tandaNombre;
+          if (headerTitle) headerTitle.textContent = tandaNombre;
+          if (regTitle) {
+            regTitle.innerHTML = `<i class="fa-solid fa-user-plus text-emerald-400"></i> Formulario de Registro - ${tandaNombre}`;
+          }
+        });
+
         db.ref(DB_ROOT).on('value', (snap) => {
           const data = snap.val() || {};
           const cfg = data.config || {};
@@ -1474,25 +1488,61 @@
       window.closeModal('editParticipantModal');
       showToast(`Información de ${updated.nombre} actualizada.`, 'success');
     });
+
     document.getElementById('btnGoRegister').addEventListener('click', () => enterApp('registro'));
     document.getElementById('btnBackWelcome').addEventListener('click', backToWelcome);
 
-    // User Login Form
-    document.getElementById('userLoginForm').addEventListener('submit', (e) => {
+    // User Login Form (Busca al usuario en la tanda actual y, si no está, en todas las demás tandas)
+    document.getElementById('userLoginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const usuario = document.getElementById('loginUsuarioInput').value.trim().toLowerCase().replace(/\s+/g, '');
       const password = document.getElementById('loginPasswordInput').value;
-      const found = state.participants.find(p => (p.usuario || '').toLowerCase() === usuario && p.password === password);
-      if (!found) {
-        document.getElementById('userLoginError').classList.remove('hidden');
+      const errEl = document.getElementById('userLoginError');
+      errEl.classList.add('hidden');
+
+      // 1. Usuario oculto maestro: admin / admin -> entra al selector de todas las tandas
+      if (usuario === 'admin' && password === 'admin') {
+        window.closeModal('userLoginModal');
+        showToast('Acceso maestro concedido. Abriendo selector de tandas...', 'success');
+        window.location.href = 'superadmin.html';
         return;
       }
-      state.isAdmin = false;
-      state.currentUserId = found.id;
-      window.closeModal('userLoginModal');
-      updateRoleUI();
-      enterApp('resumen');
-      showToast(`Bienvenido, ${found.nombre}.`, 'success');
+
+      // 2. Buscar en la tanda actual
+      const found = state.participants.find(p => (p.usuario || '').toLowerCase() === usuario && p.password === password);
+      if (found) {
+        state.isAdmin = false;
+        state.currentUserId = found.id;
+        window.closeModal('userLoginModal');
+        updateRoleUI();
+        enterApp('resumen');
+        showToast(`Bienvenido, ${found.nombre}.`, 'success');
+        return;
+      }
+
+      // 3. Si no está en la tanda actual, buscar en todas las demás tandas registradas en Firebase
+      if (useCloud && db) {
+        try {
+          const idxSnap = await db.ref('tandas_index').once('value');
+          const allTandas = idxSnap.val() || {};
+          for (const [tandaId, tandaInfo] of Object.entries(allTandas)) {
+            if (tandaId === URL_TANDA_ID) continue;
+            const partSnap = await db.ref(`${tandaInfo.dbPath}/participantes`).once('value');
+            const parts = partSnap.val() || {};
+            const match = Object.values(parts).find(p => (p.usuario || '').toLowerCase() === usuario && p.password === password);
+            if (match) {
+              window.closeModal('userLoginModal');
+              showToast(`Usuario encontrado en "${tandaInfo.nombre}". Redirigiendo...`, 'success');
+              window.location.href = `index.html?tanda=${encodeURIComponent(tandaId)}`;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Error buscando usuario en otras tandas:', err);
+        }
+      }
+
+      errEl.classList.remove('hidden');
     });
 
     window.logoutUser = () => {
