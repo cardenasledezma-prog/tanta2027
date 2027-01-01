@@ -115,7 +115,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.6
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.7
       </p>
     </div>
   </div>
@@ -1208,6 +1208,94 @@
         });
       } catch (err) {
         console.warn('No se pudo registrar actividad:', err);
+      }
+    }
+
+    // Ver / Imprimir Carta Compromiso (Solo Admin)
+    window.openPrintCompromiso = (participantId) => {
+      if (!state.isAdmin) return;
+      const p = state.participants.find(x => x.id === participantId);
+      if (!p) return;
+      const fechaFirma = p.compromisoFecha ? new Date(p.compromisoFecha).toLocaleString('es-MX') : 'No registrada';
+      document.getElementById('printableCompromisoArea').innerHTML = `
+        <div class="text-center border-b border-slate-200 pb-3">
+          <h4 class="text-lg font-extrabold text-navy-900 uppercase">Carta Compromiso — Tanda 2027</h4>
+          <p class="text-xs text-slate-500">Comprobante de aceptación de términos, plazos y pagos</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><span class="font-bold text-navy-900">Participante:</span> ${p.nombre || '-'}</div>
+          <div><span class="font-bold text-navy-900">Usuario:</span> ${p.usuario || '-'}</div>
+          <div><span class="font-bold text-navy-900">Teléfono:</span> ${p.telefono || '-'}</div>
+          <div><span class="font-bold text-navy-900">Correo:</span> ${p.correo || '-'}</div>
+          <div><span class="font-bold text-navy-900">Mes asignado:</span> ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</div>
+          <div><span class="font-bold text-navy-900">Fecha de firma:</span> ${fechaFirma}</div>
+        </div>
+        <div class="text-xs leading-relaxed text-slate-700 space-y-2">
+          <p>Por medio de la presente, me comprometo formalmente a cumplir en tiempo y forma con los abonos quincenales establecidos los días <strong>13 y 28 de cada mes</strong>.</p>
+        </div>
+        <div class="pt-6 text-center">
+          <p class="font-serif italic text-xl font-bold text-navy-900 border-b-2 border-navy-900 inline-block px-8 pb-1">${p.compromisoFirma || p.nombre || 'Sin firma registrada'}</p>
+          <p class="text-[11px] text-slate-500 mt-1">Firma de conformidad del participante</p>
+        </div>
+      `;
+      document.getElementById('printCompromisoModal').classList.remove('hidden');
+    };
+
+    // Navegación entre pantalla de bienvenida y la aplicación principal
+    window.enterApp = (tabName = 'resumen') => {
+      const welcome = document.getElementById('welcomeScreen');
+      const appShell = document.getElementById('appShell');
+      if (welcome) welcome.classList.add('hidden');
+      if (appShell) appShell.classList.remove('hidden');
+      updateRoleUI();
+      window.switchTab(tabName);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.backToWelcome = () => {
+      const welcome = document.getElementById('welcomeScreen');
+      const appShell = document.getElementById('appShell');
+      if (appShell) appShell.classList.add('hidden');
+      if (welcome) welcome.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Botones de navegación principales
+    const btnEnterSystem = document.getElementById('btnEnterSystem');
+    if (btnEnterSystem) {
+      btnEnterSystem.addEventListener('click', () => {
+        if (state.isAdmin) {
+          enterApp('admin');
+        } else if (state.currentUserId) {
+          enterApp('resumen');
+        } else {
+          document.getElementById('loginUsuarioInput').value = '';
+          document.getElementById('loginPasswordInput').value = '';
+          document.getElementById('userLoginError').classList.add('hidden');
+          document.getElementById('userLoginModal').classList.remove('hidden');
+        }
+      });
+    }
+
+    const btnGoRegister = document.getElementById('btnGoRegister');
+    if (btnGoRegister) {
+      btnGoRegister.addEventListener('click', () => enterApp('registro'));
+    }
+
+    const btnBackWelcome = document.getElementById('btnBackWelcome');
+    if (btnBackWelcome) {
+      btnBackWelcome.addEventListener('click', backToWelcome);
+    }
+
+    // Manejo de foto INE (Cámara o Archivo)
+    async function handleIneFile(input) {
+      if (!input.files || !input.files[0]) return;
+      try {
+        state.pendingIneBase64 = await fileToBase64(input.files[0]);
+        document.getElementById('inePreviewImg').src = state.pendingIneBase64;
+        document.getElementById('inePreviewContainer').classList.remove('hidden');
+      } catch (err) {
+        showToast('Error al procesar la imagen de la INE.', 'error');
       }
     }
     const regIneCamara = document.getElementById('regIneCamara');
