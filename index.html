@@ -115,7 +115,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.4
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.6
       </p>
     </div>
   </div>
@@ -1011,15 +1011,22 @@
       ];
     }
 
-    // Devuelve el id del periodo de abono en el que el participante está EXENTO (la quincena anterior a su cobro)
+    // Devuelve el id del periodo de abono en el que el participante está EXENTO
     function getExemptPeriodoId(p) {
       if (!p || !p.birthMonth) return null;
       const slots = getMonthSlots(Number(p.birthMonth));
       const slot = slots.find(s => s.id === p.id);
       const assignedDay = slot ? slot.assignedDay : (Number(p.birthDay) <= 15 ? 13 : 28);
-      // Caso especial: quien cobra el 13 de enero queda exento del abono del 1 de enero
-      if (Number(p.birthMonth) === 1 && assignedDay === 13) return '2027-01-01';
       const payoutId = `2027-${String(p.birthMonth).padStart(2, '0')}-${assignedDay}`;
+
+      // En Tanda 2 (y futuras tandas distintas a tanda2027): se cobra y se recibe el mismo día,
+      // por lo que la persona queda EXENTA en su misma fecha de cobro (sin desfase).
+      if (URL_TANDA_ID !== 'tanda2027') {
+        return payoutId;
+      }
+
+      // En Tanda 1 (tanda2027): regla original desfasada (exenta la quincena anterior)
+      if (Number(p.birthMonth) === 1 && assignedDay === 13) return '2027-01-01';
       const payoutIdx = PERIODOS.findIndex(per => per.id === payoutId);
       if (payoutIdx <= 0) return null;
       return PERIODOS[payoutIdx - 1].id;
@@ -1183,110 +1190,24 @@
       }
     }
 
-    // Ver / Imprimir Carta Compromiso (Solo Admin)
-    window.openPrintCompromiso = (participantId) => {
-      if (!state.isAdmin) return;
-      const p = state.participants.find(x => x.id === participantId);
-      if (!p) return;
-      const fechaFirma = p.compromisoFecha ? new Date(p.compromisoFecha).toLocaleString('es-MX') : 'No registrada';
-      document.getElementById('printableCompromisoArea').innerHTML = `
-        <div class="text-center border-b border-slate-200 pb-3">
-          <h4 class="text-lg font-extrabold text-navy-900 uppercase">Carta Compromiso — Tanda 2027</h4>
-          <p class="text-xs text-slate-500">Comprobante de aceptación de términos, plazos y pagos</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div><span class="font-bold text-navy-900">Participante:</span> ${p.nombre || '-'}</div>
-          <div><span class="font-bold text-navy-900">Usuario:</span> ${p.usuario || '-'}</div>
-          <div><span class="font-bold text-navy-900">Teléfono:</span> ${p.telefono || '-'}</div>
-          <div><span class="font-bold text-navy-900">Correo:</span> ${p.correo || '-'}</div>
-          <div><span class="font-bold text-navy-900">Mes asignado:</span> ${MONTHS_ES[(p.birthMonth || 1) - 1]} 2027</div>
-          <div><span class="font-bold text-navy-900">Fecha de firma:</span> ${fechaFirma}</div>
-        </div>
-        <div class="text-xs leading-relaxed text-slate-700 space-y-2">
-          <p>Por medio de la presente, me comprometo formalmente a cumplir en tiempo y forma con los <strong>23 abonos quincenales</strong> establecidos los días <strong>13 y 28 de cada mes</strong> (iniciando con el abono especial del <strong>1 de enero de 2027</strong> para la entrega del 13 de enero), quedando exento únicamente de la quincena anterior a la fecha en que me corresponde cobrar.</p>
-          <p>Asimismo, acepto que con el abono del día 13 se cubre la entrega del día 28 del mismo mes, y con el abono del día 28 se cubre la entrega del día 13 del mes siguiente.</p>
-        </div>
-        <div class="pt-6 text-center">
-          <p class="font-serif italic text-xl font-bold text-navy-900 border-b-2 border-navy-900 inline-block px-8 pb-1">${p.compromisoFirma || p.nombre || 'Sin firma registrada'}</p>
-          <p class="text-[11px] text-slate-500 mt-1">Firma de conformidad del participante</p>
-        </div>
-      `;
-      document.getElementById('printCompromisoModal').classList.remove('hidden');
-    };
-
-    // Navegación entre pantalla de bienvenida y la aplicación principal
-    window.enterApp = (tabName = 'resumen') => {
-      const welcome = document.getElementById('welcomeScreen');
-      const appShell = document.getElementById('appShell');
-      if (welcome) welcome.classList.add('hidden');
-      if (appShell) appShell.classList.remove('hidden');
-      updateRoleUI();
-      window.switchTab(tabName);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    window.backToWelcome = () => {
-      const welcome = document.getElementById('welcomeScreen');
-      const appShell = document.getElementById('appShell');
-      if (appShell) appShell.classList.add('hidden');
-      if (welcome) welcome.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    // Botón Entrar al Sistema (Portada)
-    document.getElementById('btnEnterSystem').addEventListener('click', () => {
-      if (state.isAdmin) {
-        enterApp('admin');
-      } else if (state.currentUserId) {
-        enterApp('resumen');
-      } else {
-        document.getElementById('loginUsuarioInput').value = '';
-        document.getElementById('loginPasswordInput').value = '';
-        document.getElementById('userLoginError').classList.add('hidden');
-        document.getElementById('userLoginModal').classList.remove('hidden');
-      }
-    });
-
-    // Botones Registrarme en la Tanda y Volver al Inicio
-    const btnGoRegisterEl = document.getElementById('btnGoRegister');
-    if (btnGoRegisterEl) {
-      btnGoRegisterEl.addEventListener('click', async () => {
-        // Si la tanda actual ya está llena (24 participantes), buscar automáticamente la primera tanda con cupo
-        if (state.participants.length >= 24 && useCloud && db) {
-          try {
-            const idxSnap = await db.ref('tandas_index').once('value');
-            const allTandas = idxSnap.val() || {};
-            for (const [tandaId, tandaInfo] of Object.entries(allTandas)) {
-              if (tandaId === URL_TANDA_ID) continue;
-              const partSnap = await db.ref(`${tandaInfo.dbPath}/participantes`).once('value');
-              const count = partSnap.exists() ? Object.keys(partSnap.val()).length : 0;
-              if (count < 24) {
-                showToast(`Esta tanda ya está completa (24/24). Te llevamos a ${tandaInfo.nombre || tandaId}.`, 'info');
-                window.location.href = `index.html?tanda=${encodeURIComponent(tandaId)}&registro=1`;
-                return;
-              }
-            }
-          } catch (err) {
-            console.error('Error buscando tanda disponible:', err);
-          }
-        }
-        enterApp('registro');
-      });
-    }
-    const btnBackWelcomeEl = document.getElementById('btnBackWelcome');
-    if (btnBackWelcomeEl) {
-      btnBackWelcomeEl.addEventListener('click', backToWelcome);
-    }
-
-    // Manejo de foto INE (Cámara o Archivo)
-    async function handleIneFile(input) {
-      if (!input.files || !input.files[0]) return;
+    // Registrar cualquier movimiento en el log global de SuperAdmin
+    async function logActivity(accion, detalle, actor = '') {
+      if (!useCloud || !db) return;
       try {
-        state.pendingIneBase64 = await fileToBase64(input.files[0]);
-        document.getElementById('inePreviewImg').src = state.pendingIneBase64;
-        document.getElementById('inePreviewContainer').classList.remove('hidden');
+        const who = actor || (state.isAdmin ? 'Admin' : (() => {
+          const u = state.participants.find(x => x.id === state.currentUserId);
+          return u ? (u.usuario || u.nombre) : 'Sistema';
+        })());
+        await db.ref('sistema/actividad').push({
+          fecha: new Date().toISOString(),
+          tandaId: URL_TANDA_ID,
+          tandaNombre: document.title || URL_TANDA_ID,
+          actor: who,
+          accion,
+          detalle
+        });
       } catch (err) {
-        showToast('Error al procesar la imagen de la INE.', 'error');
+        console.warn('No se pudo registrar actividad:', err);
       }
     }
     const regIneCamara = document.getElementById('regIneCamara');
@@ -1390,6 +1311,7 @@
           compromisoFecha: new Date().toISOString()
         };
         await saveParticipant(newRecord);
+        await logActivity('Nuevo Registro', `Se registró ${newRecord.nombre} (${newRecord.usuario}) en ${MONTHS_ES[newRecord.birthMonth - 1]}`, newRecord.usuario);
         state.pendingRegistration = null;
         state.pendingIneBase64 = '';
         if (document.getElementById('inePreviewContainer')) {
@@ -1458,6 +1380,7 @@
         entrega: { realizado: false, voucher: '' }
       });
       await removeWaitlistEntry(id);
+      await logActivity('Promoción de Espera', `Se promovió a ${w.nombre} al mes de ${MONTHS_ES[targetMonth - 1]} 2027`);
       window.closeModal('promoteModal');
       showToast(`${w.nombre} fue promovido a ${MONTHS_ES[targetMonth - 1]} 2027.`, 'success');
     });
@@ -1632,6 +1555,7 @@
       if (useCloud && db) {
         await db.ref(`${DB_ROOT}/participantes/${user.id}/password`).set(next);
       }
+      await logActivity('Cambio de Contraseña', `${user.nombre} (${user.usuario}) actualizó su contraseña`, user.usuario);
       window.closeModal('changePasswordModal');
       showToast('Contraseña actualizada correctamente.', 'success');
       renderAll();
@@ -1952,6 +1876,7 @@
         ineFoto: state.pendingWaitlistData.ineFoto || state.pendingIneBase64 || ''
       };
       await saveWaitlistEntry(entry);
+      await logActivity('Lista de Espera', `Se anotó en lista de espera: ${entry.nombre} (${MONTHS_ES[(entry.birthMonth || 1) - 1]})`, entry.usuario || entry.nombre);
       const name = entry.nombre;
       state.pendingWaitlistData = null;
       state.pendingIneBase64 = '';
@@ -1990,6 +1915,7 @@
         const curr = (p.pagos && p.pagos[periodoId]) || { pagado: false, voucher: '' };
         const updated = { ...curr, voucher: base64, voucherOriginal: raw.dataUrl, voucherName: raw.name };
         await savePagoPeriodo(p.id, periodoId, updated);
+        await logActivity('Voucher de Usuario', `${p.nombre} subió voucher del periodo ${periodoId} (${raw.name})`, p.usuario);
         showToast('Voucher subido correctamente. Queda en revisión del Administrador.', 'success');
       } catch (e) {
         showToast(e && e.message ? e.message : 'Error al cargar el comprobante.', 'error');
@@ -2006,6 +1932,7 @@
       const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: false, voucher: '' };
       const updated = { ...curr, pagado: !curr.pagado, fechaPago: new Date().toISOString() };
       await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
+      await logActivity('Estado de Pago', `Marcó como ${updated.pagado ? 'PAGADO' : 'PENDIENTE'} el abono de ${p.nombre} (${state.selectedPeriodo})`);
       showToast(`Abono de ${p.nombre} marcado como ${updated.pagado ? 'PAGADO' : 'PENDIENTE'}.`, 'success');
     };
 
@@ -2023,6 +1950,7 @@
         const curr = (p.pagos && p.pagos[state.selectedPeriodo]) || { pagado: true, voucher: '' };
         const updated = { ...curr, pagado: true, voucher: base64, voucherOriginal: raw.dataUrl, voucherName: raw.name };
         await savePagoPeriodo(participantId, state.selectedPeriodo, updated);
+        await logActivity('Voucher de Abono (Admin)', `Subió/cambió voucher de ${p.nombre} (${state.selectedPeriodo})`);
         showToast(`Voucher de abono y archivo original guardados para ${p.nombre}.`, 'success');
       } catch (e) {
         showToast(e && e.message ? e.message : 'Error al cargar el archivo.', 'error');
@@ -2047,6 +1975,7 @@
         p.entrega.voucherOriginal = raw.dataUrl;
         p.entrega.voucherName = raw.name;
         await saveParticipant(p);
+        await logActivity('Voucher de Entrega', `Subió/cambió voucher de entrega para ${p.nombre}`);
         showToast(`Voucher de entrega y archivo original subidos para ${p.nombre}.`, 'success');
       } catch (e) {
         showToast(e && e.message ? e.message : 'Error al cargar el archivo.', 'error');
@@ -2069,6 +1998,7 @@
         } else {
           renderAll();
         }
+        await logActivity('Foto de INE', `Actualizó la fotografía de INE de ${p.nombre}`);
         showToast(`Foto de INE actualizada para ${p.nombre}.`, 'success');
       } catch (e) {
         showToast(e && e.message ? e.message : 'Error al actualizar la foto de INE.', 'error');
@@ -2090,6 +2020,7 @@
       } else {
         renderAll();
       }
+      await logActivity('Estado de Entrega', `Marcó la entrega de ${p.nombre} como ${ent.realizado ? 'ENTREGADA' : 'PENDIENTE'}`);
       showToast(`Entrega de ${p.nombre} marcada como ${ent.realizado ? 'ENTREGADA' : 'PENDIENTE'}.`, 'success');
     };
 
@@ -2098,6 +2029,7 @@
       if (!state.isAdmin) return;
       if (!confirm(`¿Seguro que deseas eliminar a ${name || 'este participante'}?`)) return;
       await removeParticipant(participantId);
+      await logActivity('Eliminación de Participante', `Eliminó a ${name || participantId}`);
       showToast('Participante eliminado.', 'info');
     };
 
@@ -2106,6 +2038,7 @@
       if (!state.isAdmin) return;
       if (!confirm('¿Eliminar este registro de la lista de espera?')) return;
       await removeWaitlistEntry(waitlistId);
+      await logActivity('Eliminación de Espera', `Eliminó registro ${waitlistId} de lista de espera`);
       showToast('Registro eliminado de la lista de espera.', 'info');
     };
 
@@ -2128,6 +2061,7 @@
           return;
         }
         await saveConfig(val);
+        await logActivity('Configuración de Monto', `Cambió el monto por abono a ${formatMXN(val)}`);
         showToast(`Monto por abono actualizado a ${formatMXN(val)}.`, 'success');
       });
     }
