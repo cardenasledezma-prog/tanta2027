@@ -3,160 +3,204 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SuperAdmin — Multi-Tandas</title>
+  <title>Panel SuperAdmin - Multi-Tanda</title>
+  <link rel="icon" type="image/webp" href="lg%20tanda.webp" />
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <style>body { font-family: 'Inter', sans-serif; background: #f1f5f9; }</style>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- LOGIN SUPERADMIN -->
-  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center text-2xl mb-4 shadow">
+  <!-- ================= PANTALLA DE ACCESO SUPERADMIN ================= -->
+  <div id="loginBox" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+    <form id="superLoginForm" class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 text-center">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-900 text-amber-400 flex items-center justify-center text-3xl shadow-lg mb-4">
         <i class="fa-solid fa-crown"></i>
       </div>
-      <h1 class="text-2xl font-extrabold text-slate-900">SuperAdmin Master</h1>
-      <p class="text-xs text-slate-500 mt-1 mb-6">Control total de todas tus tandas</p>
-      <form id="superLoginForm" class="space-y-4 text-left">
+      <h1 class="text-2xl font-extrabold text-slate-900">Panel SuperAdmin</h1>
+      <p class="text-xs text-slate-500 mt-1 mb-6">Administración maestra de todas tus tandas</p>
+
+      <div class="text-left space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña SuperAdmin</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña Maestra</label>
           <input type="password" id="superPassInput" required placeholder="Ingresa la contraseña"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600" />
           <p id="loginErr" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Contraseña incorrecta.</p>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition cursor-pointer">
-          Ingresar
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg transition cursor-pointer">
+          <i class="fa-solid fa-right-to-bracket mr-1"></i> Ingresar
         </button>
-      </form>
+      </div>
+
       <div class="mt-6 text-center">
         <p class="text-[11px] text-slate-400">
-          Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.8
+          Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.0
         </p>
       </div>
-    </div>
+    </form>
   </div>
 
-  <!-- PANEL MASTER -->
-  <div id="masterPanel" class="hidden min-h-screen flex-col">
-    <header class="bg-slate-900 text-white shadow-lg">
-      <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+  <!-- ================= PANEL PRINCIPAL SUPERADMIN ================= -->
+  <div id="adminPanel" class="hidden min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-lg">
+          <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300 text-xl">
             <i class="fa-solid fa-crown"></i>
           </div>
           <div>
-            <h1 class="text-lg sm:text-xl font-bold">Panel Master — Todas las Tandas</h1>
-            <p class="text-xs text-slate-300">Gestiona múltiples tandas sin mezclar información</p>
+            <h1 class="text-lg sm:text-xl font-extrabold">Panel SuperAdmin — Multi-Tanda</h1>
+            <p class="text-xs text-slate-300">Gestiona tandas, accesos, migraciones y registro de actividad global.</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="openChangeSuperPass()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
-            <i class="fa-solid fa-key mr-1"></i> Cambiar Clave Master
-          </button>
-          <button onclick="logoutSuperAdmin()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer">
-            <i class="fa-solid fa-right-from-bracket mr-1"></i> Salir
+          <a href="index.html" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-house"></i> Ir a Portada
+          </a>
+          <button type="button" id="btnLogout" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i> Salir
           </button>
         </div>
       </div>
     </header>
 
-    <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
       <!-- Crear nueva tanda -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <h2 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
-          <i class="fa-solid fa-plus-circle text-emerald-600"></i> Crear Nueva Tanda Independiente
+          <i class="fa-solid fa-plus-circle text-emerald-600"></i> Crear Nueva Tanda
         </h2>
         <form id="createTandaForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">ID (sin espacios) *</label>
-            <input type="text" id="newTandaId" required placeholder="ej. tanda_familia"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono lowercase" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ID único (sin espacios)</label>
+            <input type="text" id="newTandaId" required placeholder="ej. tanda2"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono lowercase focus:outline-none focus:ring-2 focus:ring-indigo-600" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre visible *</label>
-            <input type="text" id="newTandaName" required placeholder="ej. Tanda Familia 2027"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre de la Tanda</label>
+            <input type="text" id="newTandaName" required placeholder="ej. Tanda Cumpleaños 2"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Clave SubAdmin *</label>
-            <input type="text" id="newTandaPass" required minlength="4" placeholder="Clave del subadmin"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña Admin de esta tanda</label>
+            <input type="text" id="newTandaPass" required placeholder="ej. tanda2027"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600" />
           </div>
-          <button type="submit" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">
-            Crear Tanda
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow cursor-pointer">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Crear Tanda
           </button>
         </form>
-      </div>
+      </section>
 
-      <!-- Lista de tandas -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Lista de Tandas -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200">
-          <h2 class="text-base font-bold text-slate-900">Tandas Activas</h2>
-          <p class="text-xs text-slate-500">Cada tanda guarda sus datos en una ruta separada de Firebase.</p>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-indigo-600"></i> Tandas Activas
+          </h2>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
-                <th class="py-3 px-4">Tanda</th>
-                <th class="py-3 px-4">Ruta Firebase</th>
-                <th class="py-3 px-4">Clave SubAdmin</th>
-                <th class="py-3 px-4 text-center">Acciones</th>
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Nombre / ID</th>
+                <th class="py-3 px-4 font-semibold">Ruta Firebase</th>
+                <th class="py-3 px-4 font-semibold text-center">Acciones</th>
               </tr>
             </thead>
-            <tbody id="tandasTableBody" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tandasListBody" class="divide-y divide-slate-100">
+              <tr><td colspan="3" class="py-6 text-center text-slate-400 text-xs">Cargando tandas...</td></tr>
+            </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <!-- Mover registrados o lista de espera entre tandas -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
-          <i class="fa-solid fa-right-left text-indigo-600"></i> Mover Participantes o Lista de Espera a Otra Tanda
-        </h2>
-        <p class="text-xs text-slate-500 mb-4">Selecciona la tanda de origen para ver quiénes están registrados o en espera y pasarlos a otra tanda (con su INE y datos bancarios).</p>
-        <div class="flex flex-wrap items-center gap-3 mb-4">
-          <select id="moveSourceSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold"></select>
-          <span class="text-xs text-slate-400">→ Destino:</span>
-          <select id="moveTargetSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold"></select>
+      <!-- Mover Participantes o Lista de Espera entre Tandas -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-right-left text-amber-500"></i> Mover Participantes o Lista de Espera a Otra Tanda
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Selecciona la tanda de origen y la tanda destino para migrar registros o eliminar duplicados.</p>
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanda Origen</label>
+              <select id="moveSourceSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanda Destino</label>
+              <select id="moveTargetSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold"></select>
+            </div>
+          </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
-                <th class="py-2.5 px-4">Nombre</th>
-                <th class="py-2.5 px-4">Usuario</th>
-                <th class="py-2.5 px-4">Estado</th>
-                <th class="py-2.5 px-4 text-center">Acción</th>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-4 font-semibold">Nombre</th>
+                <th class="py-2.5 px-4 font-semibold">Usuario</th>
+                <th class="py-2.5 px-4 font-semibold text-center">Estado</th>
+                <th class="py-2.5 px-4 font-semibold text-center">Acción</th>
               </tr>
             </thead>
-            <tbody id="moveUsersTableBody" class="divide-y divide-slate-100"></tbody>
+            <tbody id="moveUsersTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="4" class="py-6 text-center text-slate-400">Selecciona una tanda de origen.</td></tr>
+            </tbody>
           </table>
         </div>
-      </div>
+      </section>
+
+      <!-- Registro de Actividad Global en Tiempo Real -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Registro de Actividad en Tiempo Real
+            </h2>
+            <p class="text-xs text-slate-500">Últimos 100 movimientos de todas las tandas (registros, vouchers, fotos INE, cambios y eliminaciones).</p>
+          </div>
+          <button type="button" onclick="clearActivityLog()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer self-start sm:self-auto">
+            <i class="fa-solid fa-trash-can mr-1"></i> Limpiar Historial
+          </button>
+        </div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-50 text-slate-600 uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-4 font-semibold">Fecha / Hora</th>
+                <th class="py-2.5 px-4 font-semibold">Tanda</th>
+                <th class="py-2.5 px-4 font-semibold">Usuario / Actor</th>
+                <th class="py-2.5 px-4 font-semibold">Acción</th>
+                <th class="py-2.5 px-4 font-semibold">Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="activityLogBody" class="divide-y divide-slate-100 text-slate-700">
+              <tr><td colspan="5" class="py-6 text-center text-slate-400">Cargando actividad...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
-    <footer class="py-4 text-center text-[11px] text-slate-400">
-      Todos los derechos reservados • Creado por Carrivers Desing • Versión 1.8
-    </footer>
-  </div>
 
-  <!-- Modal cambiar clave master -->
-  <div id="superPassModal" class="hidden fixed inset-0 bg-slate-950/70 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
-      <h3 class="text-base font-bold text-slate-900 mb-3">Cambiar Contraseña SuperAdmin</h3>
-      <form id="changeSuperPassForm" class="space-y-3">
-        <input type="password" id="newSuperPass" required minlength="4" placeholder="Nueva contraseña master"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <div class="flex justify-end gap-2">
-          <button type="button" onclick="document.getElementById('superPassModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border text-xs font-semibold">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Guardar</button>
-        </div>
-      </form>
-    </div>
+    <footer class="py-4 text-center text-[11px] text-slate-400">
+      Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.0
+    </footer>
   </div>
 
   <script>
@@ -173,196 +217,164 @@
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    let superPass = 'charro';
+    let superAdminPass = 'charro';
     let tandasIndex = {};
-    let sourceData = { participantes: {}, espera: {} };
-    let sourceRef = null;
+    let sourceListenerRef = null;
+
     db.ref('sistema/superadminPass').on('value', (snap) => {
-      if (snap.exists() && snap.val()) superPass = String(snap.val());
+      if (snap.exists() && snap.val()) superAdminPass = String(snap.val());
     });
 
-    // Asegurar que tu tanda actual 'tanda2027' esté siempre en el índice sin mover sus datos
-    db.ref('tandas_index').on('value', (snap) => {
-      const val = snap.val() || {};
-      if (!val.tanda2027) {
-        db.ref('tandas_index/tanda2027').set({
-          id: 'tanda2027',
-          nombre: 'Control de Tanda 2027 (Principal)',
-          dbPath: 'tanda2027',
-          adminPass: 'tanda2027'
-        });
-      }
-      tandasIndex = val;
-      renderTandas();
-      renderMoveSelectors();
-    });
+    function showPanel() {
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('adminPanel').classList.remove('hidden');
+    }
+
+    if (sessionStorage.getItem('tanda_master_auth') === '1') {
+      showPanel();
+    }
 
     document.getElementById('superLoginForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const input = document.getElementById('superPassInput').value.trim();
-      if (input === superPass || input === 'admin') {
+      const val = document.getElementById('superPassInput').value.trim();
+      if (val === superAdminPass || val === 'admin') {
         sessionStorage.setItem('tanda_master_auth', '1');
-        document.getElementById('loginBox').classList.add('hidden');
-        document.getElementById('masterPanel').classList.remove('hidden');
-        document.getElementById('masterPanel').classList.add('flex');
+        document.getElementById('loginErr').classList.add('hidden');
+        showPanel();
       } else {
         document.getElementById('loginErr').classList.remove('hidden');
       }
     });
 
-    // Si ya inició sesión como maestro desde index.html, abrir el panel directamente sin pedir clave
-    if (sessionStorage.getItem('tanda_master_auth') === '1') {
-      document.getElementById('loginBox').classList.add('hidden');
-      document.getElementById('masterPanel').classList.remove('hidden');
-      document.getElementById('masterPanel').classList.add('flex');
-    }
-
-    document.getElementById('newTandaId').addEventListener('input', (e) => {
-      e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
-    });
-
-    document.getElementById('createTandaForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('newTandaId').value.trim();
-      const nombre = document.getElementById('newTandaName').value.trim();
-      const adminPass = document.getElementById('newTandaPass').value.trim();
-      if (!id || tandasIndex[id]) return;
-      await db.ref(`tandas_index/${id}`).set({
-        id,
-        nombre,
-        dbPath: `tandas/${id}`,
-        adminPass
-      });
-      await db.ref(`tandas/${id}/config/adminPass`).set(adminPass);
-      document.getElementById('createTandaForm').reset();
-    });
-
-    window.logoutSuperAdmin = () => {
+    document.getElementById('btnLogout').addEventListener('click', () => {
       sessionStorage.removeItem('tanda_master_auth');
-      location.href = 'index.html';
-    };
-
-    window.openChangeSuperPass = () => {
-      document.getElementById('newSuperPass').value = '';
-      document.getElementById('superPassModal').classList.remove('hidden');
-    };
-
-    document.getElementById('changeSuperPassForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const next = document.getElementById('newSuperPass').value.trim();
-      await db.ref('sistema/superadminPass').set(next);
-      superPass = next;
-      document.getElementById('superPassModal').classList.add('hidden');
+      window.location.href = 'index.html';
     });
 
-    window.changeSubAdminPass = async (id, current) => {
-      const next = prompt(`Nueva contraseña para SubAdmin de "${id}":`, current || '');
-      if (!next || next.trim().length < 4) return;
-      const t = tandasIndex[id];
-      if (!t) return;
-      await db.ref(`tandas_index/${id}/adminPass`).set(next.trim());
-      await db.ref(`${t.dbPath}/config/adminPass`).set(next.trim());
-    };
+    // Asegurar que exista tanda2027 en el índice
+    db.ref('tandas_index/tanda2027').once('value', (snap) => {
+      if (!snap.exists()) {
+        db.ref('tandas_index/tanda2027').set({
+          id: 'tanda2027',
+          nombre: 'Control de Tanda 2027',
+          dbPath: 'tanda2027'
+        });
+      }
+    });
+
+    db.ref('tandas_index').on('value', (snap) => {
+      tandasIndex = snap.val() || {};
+      renderTandas();
+      populateMoveSelects();
+    });
 
     function renderTandas() {
-      const tbody = document.getElementById('tandasTableBody');
-      tbody.innerHTML = '';
-      Object.values(tandasIndex).forEach(t => {
-        const url = `index.html?tanda=${encodeURIComponent(t.id)}`;
-        const userViewUrl = `index.html?tanda=${encodeURIComponent(t.id)}&vista=usuario`;
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50';
-        tr.innerHTML = `
-          <td class="py-3 px-4 font-bold text-slate-900">${t.nombre}</td>
-          <td class="py-3 px-4 font-mono text-xs text-slate-500">${t.dbPath}</td>
-          <td class="py-3 px-4 font-mono text-xs text-slate-700">${t.adminPass || 'tanda2027'}</td>
+      const tbody = document.getElementById('tandasListBody');
+      const entries = Object.values(tandasIndex);
+      if (entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-6 text-center text-slate-400 text-xs">No hay tandas registradas.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entries.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900">${t.nombre || t.id}</div>
+            <div class="text-xs font-mono text-slate-500">${t.id}</div>
+          </td>
+          <td class="py-3 px-4 text-xs font-mono text-slate-600">${t.dbPath}</td>
           <td class="py-3 px-4 text-center space-x-1.5 whitespace-nowrap">
-            <a href="${url}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold" title="Abrir como Administrador">
+            <a href="index.html?tanda=${encodeURIComponent(t.id)}" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1">
               <i class="fa-solid fa-shield-halved"></i> Admin
             </a>
-            <a href="${userViewUrl}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold" title="Ver exactamente como un usuario sin aparecer registrado">
+            <a href="index.html?tanda=${encodeURIComponent(t.id)}&vista=usuario" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1">
               <i class="fa-solid fa-eye"></i> Ver como Usuario
             </a>
-            <button onclick="copyTandaLink('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer" title="Copiar enlace de registro">
+            <button type="button" onclick="copyTandaLink('${t.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer inline-flex items-center gap-1">
               <i class="fa-regular fa-copy"></i> Link
             </button>
-            <button onclick="changeSubAdminPass('${t.id}', '${t.adminPass || ''}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-key"></i> Clave
-            </button>
           </td>
-        `;
-        tbody.appendChild(tr);
-      });
+        </tr>
+      `).join('');
     }
 
     window.copyTandaLink = (id) => {
-      const base = location.href.replace(/superadmin\.html.*$/i, 'index.html');
-      const fullUrl = `${base}?tanda=${encodeURIComponent(id)}`;
+      const base = window.location.href.replace(/superadmin\.html.*$/, 'index.html');
+      const url = id === 'tanda2027' ? base : `${base}?tanda=${encodeURIComponent(id)}`;
       const temp = document.createElement('input');
-      temp.value = fullUrl;
+      temp.value = url;
       document.body.appendChild(temp);
       temp.select();
       document.execCommand('copy');
       document.body.removeChild(temp);
-      alert('Enlace copiado: ' + fullUrl);
+      alert('Enlace copiado:\n' + url);
     };
 
-    function renderMoveSelectors() {
+    document.getElementById('createTandaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('newTandaId').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const nombre = document.getElementById('newTandaName').value.trim();
+      const adminPass = document.getElementById('newTandaPass').value.trim();
+      if (!id || !nombre) return;
+      const dbPath = id === 'tanda2027' ? 'tanda2027' : `tandas/${id}`;
+      await db.ref(`tandas_index/${id}`).set({ id, nombre, dbPath });
+      await db.ref(`${dbPath}/config`).update({ abono: 1000, adminPass });
+      e.target.reset();
+    });
+
+    function populateMoveSelects() {
       const srcSel = document.getElementById('moveSourceSelect');
       const dstSel = document.getElementById('moveTargetSelect');
-      if (!srcSel || !dstSel) return;
       const prevSrc = srcSel.value;
       const prevDst = dstSel.value;
-      const list = Object.values(tandasIndex);
-      srcSel.innerHTML = list.map(t => `<option value="${t.id}">${t.nombre}</option>`).join('');
-      dstSel.innerHTML = list.map(t => `<option value="${t.id}">${t.nombre}</option>`).join('');
+      const opts = Object.values(tandasIndex).map(t => `<option value="${t.id}">${t.nombre || t.id}</option>`).join('');
+      srcSel.innerHTML = opts;
+      dstSel.innerHTML = opts;
       if (prevSrc && tandasIndex[prevSrc]) srcSel.value = prevSrc;
       if (prevDst && tandasIndex[prevDst]) dstSel.value = prevDst;
       loadSourceTanda();
     }
 
     function loadSourceTanda() {
-      const srcSel = document.getElementById('moveSourceSelect');
-      if (!srcSel || !srcSel.value || !tandasIndex[srcSel.value]) return;
-      if (sourceRef) sourceRef.off();
-      const t = tandasIndex[srcSel.value];
-      sourceRef = db.ref(t.dbPath);
-      sourceRef.on('value', (snap) => {
-        const val = snap.val() || {};
-        sourceData = {
-          participantes: val.participantes || {},
-          espera: val.espera || {}
-        };
-        renderMoveUsers();
+      if (sourceListenerRef) sourceListenerRef.off();
+      const srcId = document.getElementById('moveSourceSelect').value;
+      const srcTanda = tandasIndex[srcId];
+      if (!srcTanda) return;
+      sourceListenerRef = db.ref(srcTanda.dbPath);
+      sourceListenerRef.on('value', (snap) => {
+        const data = snap.val() || {};
+        const rows = [];
+        if (data.participantes) {
+          Object.entries(data.participantes).forEach(([id, val]) => rows.push({ node: 'participantes', id, label: 'Registrado', data: val }));
+        }
+        if (data.espera) {
+          Object.entries(data.espera).forEach(([id, val]) => rows.push({ node: 'espera', id, label: 'Lista Espera', data: val }));
+        }
+        renderMoveUsers(rows);
       });
     }
 
-    function renderMoveUsers() {
+    function renderMoveUsers(rows) {
       const tbody = document.getElementById('moveUsersTableBody');
-      if (!tbody) return;
       tbody.innerHTML = '';
-      const entries = [];
-      Object.entries(sourceData.participantes).forEach(([id, p]) => entries.push({ id, node: 'participantes', label: 'Registrado', data: p }));
-      Object.entries(sourceData.espera).forEach(([id, w]) => entries.push({ id, node: 'espera', label: 'Lista de Espera', data: w }));
-
-      if (entries.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">No hay registros en esta tanda.</td></tr>`;
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">Sin registros en esta tanda.</td></tr>';
         return;
       }
-
-      entries.forEach(item => {
-        const badge = item.node === 'espera'
-          ? 'bg-amber-100 text-amber-800'
-          : 'bg-emerald-100 text-emerald-800';
+      rows.forEach(item => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50';
         tr.innerHTML = `
           <td class="py-2.5 px-4 font-semibold text-slate-800">${item.data.nombre || '-'}</td>
-          <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${item.data.usuario || '-'}</td>
-          <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${item.label}</span></td>
+          <td class="py-2.5 px-4 font-mono text-slate-600">${item.data.usuario || '-'}</td>
           <td class="py-2.5 px-4 text-center">
-            <button onclick="moveUserToTarget('${item.node}', '${item.id}')" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${item.node === 'participantes' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${item.label}</span>
+          </td>
+          <td class="py-2.5 px-4 text-center space-x-1.5 whitespace-nowrap">
+            <button onclick="moveUserToTarget('${item.node}', '${item.id}', this)" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
               Mover a Destino
+            </button>
+            <button onclick="deleteUserFromSource('${item.node}', '${item.id}', '${(item.data.nombre || '').replace(/'/g, '')}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold cursor-pointer" title="Eliminar duplicado">
+              <i class="fa-solid fa-trash"></i>
             </button>
           </td>
         `;
@@ -372,7 +384,7 @@
 
     document.getElementById('moveSourceSelect').addEventListener('change', loadSourceTanda);
 
-    window.moveUserToTarget = async (node, id) => {
+    window.moveUserToTarget = async (node, id, btnEl) => {
       const srcId = document.getElementById('moveSourceSelect').value;
       const dstId = document.getElementById('moveTargetSelect').value;
       if (!srcId || !dstId || srcId === dstId) {
@@ -381,11 +393,87 @@
       }
       const srcTanda = tandasIndex[srcId];
       const dstTanda = tandasIndex[dstId];
-      const record = sourceData[node] && sourceData[node][id];
-      if (!srcTanda || !dstTanda || !record) return;
+      if (!srcTanda || !dstTanda) return;
 
-      await db.ref(`${dstTanda.dbPath}/${node}/${id}`).set({ ...record, movedFrom: srcId, movedAt: Date.now() });
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Moviendo...';
+        btnEl.classList.add('opacity-60');
+      }
+
+      try {
+        const snap = await db.ref(`${srcTanda.dbPath}/${node}/${id}`).once('value');
+        const record = snap.val();
+        if (!record) return;
+
+        await db.ref(`${dstTanda.dbPath}/${node}/${id}`).set({
+          ...record,
+          id,
+          movedFrom: srcId,
+          movedAt: Date.now()
+        });
+        await db.ref(`${srcTanda.dbPath}/${node}/${id}`).remove();
+        await db.ref('sistema/actividad').push({
+          fecha: new Date().toISOString(),
+          tandaId: dstId,
+          tandaNombre: dstTanda.nombre || dstId,
+          actor: 'SuperAdmin',
+          accion: 'Movimiento entre Tandas',
+          detalle: `Movió a ${record.nombre || record.usuario || id} de ${srcTanda.nombre} → ${dstTanda.nombre}`
+        });
+      } catch (err) {
+        console.error('Error moviendo usuario:', err);
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'Mover a Destino';
+          btnEl.classList.remove('opacity-60');
+        }
+      }
+    };
+
+    window.deleteUserFromSource = async (node, id, nombre) => {
+      const srcId = document.getElementById('moveSourceSelect').value;
+      const srcTanda = tandasIndex[srcId];
+      if (!srcTanda) return;
+      if (!confirm(`¿Seguro que deseas eliminar a "${nombre || id}" de ${srcTanda.nombre}?`)) return;
       await db.ref(`${srcTanda.dbPath}/${node}/${id}`).remove();
+      await db.ref('sistema/actividad').push({
+        fecha: new Date().toISOString(),
+        tandaId: srcId,
+        tandaNombre: srcTanda.nombre || srcId,
+        actor: 'SuperAdmin',
+        accion: 'Eliminación (SuperAdmin)',
+        detalle: `Eliminó a ${nombre || id} de ${srcTanda.nombre}`
+      });
+    };
+
+    // Escuchar los últimos 100 movimientos en tiempo real
+    db.ref('sistema/actividad').limitToLast(100).on('value', (snap) => {
+      const tbody = document.getElementById('activityLogBody');
+      if (!tbody) return;
+      const val = snap.val() || {};
+      const list = Object.values(val).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Aún no hay movimientos registrados.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(ev => {
+        const dt = ev.fecha ? new Date(ev.fecha).toLocaleString('es-MX') : '-';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-4 whitespace-nowrap text-slate-500">${dt}</td>
+            <td class="py-2.5 px-4 font-semibold text-indigo-700 whitespace-nowrap">${ev.tandaNombre || ev.tandaId || '-'}</td>
+            <td class="py-2.5 px-4 font-mono text-slate-800 whitespace-nowrap">${ev.actor || '-'}</td>
+            <td class="py-2.5 px-4 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-bold">${ev.accion || '-'}</span></td>
+            <td class="py-2.5 px-4 text-slate-700">${ev.detalle || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    });
+
+    window.clearActivityLog = async () => {
+      if (!confirm('¿Deseas limpiar todo el historial de actividad?')) return;
+      await db.ref('sistema/actividad').remove();
     };
   </script>
 </body>
