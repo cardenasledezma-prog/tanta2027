@@ -115,7 +115,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.1
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.4
       </p>
     </div>
   </div>
@@ -276,10 +276,10 @@
               </div>
               <div>
                 <p class="text-[11px] uppercase tracking-wider text-yellow-300 font-bold">Datos para Realizar tus Depósitos</p>
-                <p class="text-sm sm:text-base font-semibold text-white mt-0.5">Titular: <span class="font-extrabold">Jenny Lucas Cruz</span></p>
+                <p id="bancoppelTitularText" class="text-sm sm:text-base font-semibold text-white mt-0.5">Titular: <span class="font-extrabold">Jenny Lucas Cruz</span></p>
                 <div class="flex flex-wrap items-center gap-2 mt-1.5">
                   <span id="bancoppelCardNumber" class="font-mono text-lg sm:text-xl font-extrabold tracking-widest text-yellow-300">4169 1606 3644 5141</span>
-                  <button type="button" onclick="copyBanCoppel()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1">
+                  <button id="btnCopyBanCoppel" type="button" onclick="copyBanCoppel()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1">
                     <i class="fa-regular fa-copy"></i> Copiar
                   </button>
                 </div>
@@ -968,9 +968,11 @@
       'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
     ];
     const DAYS_IN_MONTH_2027 = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    const PERIODOS = [
-      { id: '2027-01-01', label: '1 de Enero 2027 (para entrega del 13 Ene)' }
-    ];
+    const PERIODOS = [];
+    // Solo Tanda 1 (tanda2027) usa el periodo especial del 1 de Enero
+    if (URL_TANDA_ID === 'tanda2027') {
+      PERIODOS.push({ id: '2027-01-01', label: '1 de Enero 2027 (para entrega del 13 Ene)' });
+    }
     for (let m = 0; m < 12; m++) {
       PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-13`, label: `13 de ${MONTHS_ES[m]} 2027` });
       PERIODOS.push({ id: `2027-${String(m + 1).padStart(2, '0')}-28`, label: `28 de ${MONTHS_ES[m]} 2027` });
@@ -1248,7 +1250,28 @@
     // Botones Registrarme en la Tanda y Volver al Inicio
     const btnGoRegisterEl = document.getElementById('btnGoRegister');
     if (btnGoRegisterEl) {
-      btnGoRegisterEl.addEventListener('click', () => enterApp('registro'));
+      btnGoRegisterEl.addEventListener('click', async () => {
+        // Si la tanda actual ya está llena (24 participantes), buscar automáticamente la primera tanda con cupo
+        if (state.participants.length >= 24 && useCloud && db) {
+          try {
+            const idxSnap = await db.ref('tandas_index').once('value');
+            const allTandas = idxSnap.val() || {};
+            for (const [tandaId, tandaInfo] of Object.entries(allTandas)) {
+              if (tandaId === URL_TANDA_ID) continue;
+              const partSnap = await db.ref(`${tandaInfo.dbPath}/participantes`).once('value');
+              const count = partSnap.exists() ? Object.keys(partSnap.val()).length : 0;
+              if (count < 24) {
+                showToast(`Esta tanda ya está completa (24/24). Te llevamos a ${tandaInfo.nombre || tandaId}.`, 'info');
+                window.location.href = `index.html?tanda=${encodeURIComponent(tandaId)}&registro=1`;
+                return;
+              }
+            }
+          } catch (err) {
+            console.error('Error buscando tanda disponible:', err);
+          }
+        }
+        enterApp('registro');
+      });
     }
     const btnBackWelcomeEl = document.getElementById('btnBackWelcome');
     if (btnBackWelcomeEl) {
@@ -2396,6 +2419,26 @@
         </span>
       `;
 
+      // Datos de transferencia por tanda (evita confundir Tanda 2 con Tanda 1)
+      const titularEl = document.getElementById('bancoppelTitularText');
+      const cardEl = document.getElementById('bancoppelCardNumber');
+      const copyBtn = document.getElementById('btnCopyBanCoppel');
+      if (URL_TANDA_ID === 'tanda2027') {
+        if (titularEl) titularEl.innerHTML = 'Titular: <span class="font-extrabold">Jenny Lucas Cruz</span>';
+        if (cardEl) {
+          cardEl.textContent = '4169 1606 3644 5141';
+          cardEl.className = 'font-mono text-lg sm:text-xl font-extrabold tracking-widest text-yellow-300';
+        }
+        if (copyBtn) copyBtn.classList.remove('hidden');
+      } else {
+        if (titularEl) titularEl.innerHTML = 'Titular: <span class="font-extrabold text-amber-200">En espera de responsable</span>';
+        if (cardEl) {
+          cardEl.textContent = 'Número de cuenta pendiente por asignar';
+          cardEl.className = 'text-sm sm:text-base font-bold text-amber-200 italic';
+        }
+        if (copyBtn) copyBtn.classList.add('hidden');
+      }
+
       const tbody = document.getElementById('portalPaymentsBody');
       if (tbody) {
         tbody.innerHTML = '';
@@ -2500,6 +2543,9 @@
         updateRoleUI();
         enterApp('admin');
       }
+    } else if (new URLSearchParams(window.location.search).get('registro') === '1') {
+      updateRoleUI();
+      enterApp('registro');
     } else if (new URLSearchParams(window.location.search).get('auto') === '1') {
       try {
         const matches = JSON.parse(sessionStorage.getItem('tanda_user_matches') || '[]');
