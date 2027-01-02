@@ -115,7 +115,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.7
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.8
       </p>
     </div>
   </div>
@@ -1502,6 +1502,53 @@
       document.getElementById('editPartTitular').value = p.titular || '';
       document.getElementById('editParticipantModal').classList.remove('hidden');
     };
+
+    document.getElementById('editParticipantForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+      const id = document.getElementById('editPartId').value;
+      const p = state.participants.find(x => x.id === id);
+      if (!p) return;
+
+      const newMonth = Number(document.getElementById('editPartMes').value);
+      const othersInMonth = state.participants.filter(x => Number(x.birthMonth) === newMonth && x.id !== id).length;
+      if (othersInMonth >= 2) {
+        showToast(`El mes de ${MONTHS_ES[newMonth - 1]} ya tiene 2 personas.`, 'warning');
+        return;
+      }
+
+      const newUsuario = document.getElementById('editPartUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+      const duplicateUser = state.participants.some(x => x.id !== id && (x.usuario || '').toLowerCase() === newUsuario);
+      if (duplicateUser) {
+        showToast(`El usuario "${newUsuario}" ya está en uso por otro participante.`, 'error');
+        return;
+      }
+
+      const newFechaNac = document.getElementById('editPartFechaNac').value;
+      const parts = newFechaNac.split('-');
+      const newBirthDay = Number(parts[2]) || p.birthDay;
+
+      const updated = {
+        ...p,
+        nombre: document.getElementById('editPartNombre').value.trim(),
+        usuario: newUsuario,
+        password: document.getElementById('editPartPassword').value.trim(),
+        telefono: document.getElementById('editPartTelefono').value.trim(),
+        correo: document.getElementById('editPartCorreo').value.trim(),
+        fechaNac: newFechaNac,
+        birthMonth: newMonth,
+        mesAsignado: newMonth,
+        birthDay: newBirthDay,
+        banco: document.getElementById('editPartBanco').value.trim(),
+        cuenta: document.getElementById('editPartCuenta').value.trim(),
+        titular: document.getElementById('editPartTitular').value.trim()
+      };
+
+      await saveParticipant(updated);
+      await logActivity('Edición de Participante', `Actualizó los datos de ${updated.nombre} (${updated.usuario})`);
+      window.closeModal('editParticipantModal');
+      showToast(`Información de ${updated.nombre} actualizada.`, 'success');
+    });
 
     // User Login Form (Busca al usuario en TODAS las tandas para permitir múltiples tandas con el mismo usuario)
     document.getElementById('userLoginForm').addEventListener('submit', async (e) => {
