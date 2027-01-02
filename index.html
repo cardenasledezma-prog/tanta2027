@@ -115,7 +115,7 @@
       </div>
 
       <p class="text-[11px] text-slate-400 mt-6">
-        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.8
+        Todos los derechos reservados • Creado por Carrivers Desing • Versión 2.9
       </p>
     </div>
   </div>
@@ -1279,7 +1279,29 @@
 
     const btnGoRegister = document.getElementById('btnGoRegister');
     if (btnGoRegister) {
-      btnGoRegister.addEventListener('click', () => enterApp('registro'));
+      btnGoRegister.addEventListener('click', async () => {
+        // Si la tanda actual ya tiene 24 participantes (llena), buscar automáticamente otra tanda con cupo
+        if (state.participants.length >= 24 && useCloud && db) {
+          try {
+            const idxSnap = await db.ref('tandas_index').once('value');
+            const allTandas = idxSnap.val() || {};
+            for (const [tandaId, info] of Object.entries(allTandas)) {
+              if (tandaId === URL_TANDA_ID) continue;
+              const partSnap = await db.ref(`${info.dbPath}/participantes`).once('value');
+              const partsObj = partSnap.val() || {};
+              const count = Object.keys(partsObj).length;
+              if (count < 24) {
+                showToast(`Esta tanda ya está llena (24/24). Redirigiendo al registro de ${info.nombre || tandaId}...`, 'info');
+                window.location.href = `index.html?tanda=${encodeURIComponent(tandaId)}&registro=1`;
+                return;
+              }
+            }
+          } catch (err) {
+            console.error('Error buscando tanda con cupo:', err);
+          }
+        }
+        enterApp('registro');
+      });
     }
 
     const btnBackWelcome = document.getElementById('btnBackWelcome');
